@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AV-PHONE — Aplikasi Service HP 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            royal: '#4f46e5',
+            skyz: '#0ea5e9',
+            emeraldz: '#10b981',
+            amberz: '#f59e0b',
+            rosez: '#f43f5e'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #eef2f9;
+      overflow: hidden;
+    }
+
+    /* Full-page Blogger Overlay */
+    #app-root {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      overflow: hidden;
+      background: #eef2f9;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Lightweight Pure CSS Floating 3D Clay Spheres */
+    .clay-orb {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .clay-orb-1 {
+      width: 360px; height: 360px; top: -110px; left: -90px;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #c7d2fe 52%, #818cf8 100%);
+      opacity: 0.45;
+      box-shadow: 0 30px 60px rgba(79,70,229,0.22), inset 0 -14px 28px rgba(79,70,229,0.22);
+    }
+    .clay-orb-2 {
+      width: 300px; height: 300px; bottom: -90px; right: -70px;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #bae6fd 52%, #0ea5e9 100%);
+      opacity: 0.4;
+      box-shadow: 0 28px 55px rgba(14,165,233,0.2), inset 0 -12px 24px rgba(14,165,233,0.24);
+    }
+    .clay-orb-3 {
+      width: 210px; height: 210px; top: 38%; right: 14%;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #a7f3d0 55%, #10b981 100%);
+      opacity: 0.28;
+      box-shadow: 0 24px 48px rgba(16,185,129,0.16);
+    }
+
+    /* Soft 3D Clay Surfaces */
+    .card-3d {
+      background: linear-gradient(145deg, rgba(255,255,255,0.96) 0%, rgba(244,247,254,0.92) 100%);
+      border: 1px solid rgba(255,255,255,0.95);
+      border-radius: 24px;
+      box-shadow:
+        0 14px 28px -10px rgba(79,70,229,0.16),
+        0 4px 10px rgba(30,41,59,0.05),
+        inset 0 2px 3px rgba(255,255,255,0.98);
+    }
+    .card-3d-sm {
+      background: linear-gradient(145deg, #ffffff 0%, #f4f7fe 100%);
+      border: 1px solid rgba(255,255,255,0.95);
+      border-radius: 18px;
+      box-shadow:
+        0 8px 18px -6px rgba(79,70,229,0.13),
+        0 2px 6px rgba(30,41,59,0.04),
+        inset 0 2px 2px rgba(255,255,255,0.95);
+    }
+
+    /* Persistent Left Sidebar */
+    #left-sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      height: 100%;
+      background: linear-gradient(165deg, rgba(255,255,255,0.97) 0%, rgba(241,245,255,0.94) 100%);
+      border-right: 1px solid rgba(255,255,255,0.95);
+      border-top-right-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow:
+        10px 0 30px -10px rgba(79,70,229,0.16),
+        2px 0 8px rgba(30,41,59,0.04),
+        inset -2px 0 4px rgba(255,255,255,0.85),
+        inset 0 2px 4px rgba(255,255,255,0.95);
+      display: flex;
+      flex-direction: column;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 40;
+      position: relative;
+    }
+    #left-sidebar.collapsed {
+      width: 80px;
+    }
+    #left-sidebar.collapsed .sb-hide-collapsed {
+      display: none !important;
+    }
+    #left-sidebar.collapsed .sb-nav-btn {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    #left-sidebar.collapsed .sb-logo-wrap {
+      justify-content: center;
+    }
+    #left-sidebar.collapsed .sb-user-wrap {
+      justify-content: center;
+      padding: 0.6rem;
+    }
+
+    /* Sidebar Tooltip when collapsed */
+    #left-sidebar.collapsed .sb-nav-btn {
+      position: relative;
+    }
+    #left-sidebar.collapsed .sb-nav-btn::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: calc(100% + 12px);
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 10px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 8px 18px rgba(15,23,42,0.25);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 100;
+    }
+    #left-sidebar.collapsed .sb-nav-btn:hover::after {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    /* Mobile Off-Canvas Drawer */
+    @media (max-width: 1023px) {
+      #left-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 268px !important;
+        transform: translateX(-104%);
+        z-index: 60;
+      }
+      #left-sidebar.mobile-open {
+        transform: translateX(0);
+      }
+    }
+
+    .sb-nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.72rem;
+      padding: 0.72rem 0.9rem;
+      border-radius: 16px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #475569;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .sb-nav-btn:hover {
+      background: rgba(79,70,229,0.08);
+      color: #312e81;
+    }
+    .sb-nav-btn.active {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      color: #ffffff;
+      box-shadow:
+        0 6px 0 #3730a3,
+        0 10px 18px -4px rgba(79,70,229,0.45),
+        inset 0 2px 2px rgba(255,255,255,0.35);
+      transform: translateY(-1px);
+    }
+    .sb-nav-btn.active-wa {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow:
+        0 6px 0 #047857,
+        0 10px 18px -4px rgba(16,185,129,0.45),
+        inset 0 2px 2px rgba(255,255,255,0.35);
+      transform: translateY(-1px);
+    }
+
+    /* Pressable 3D Buttons */
+    .btn-3d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-weight: 700;
+      border-radius: 15px;
+      padding: 0.62rem 1.05rem;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid rgba(255,255,255,0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active:not(:disabled) { transform: translateY(3px); }
+    .btn-3d:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+      color: #fff;
+      box-shadow: 0 4px 0 #3730a3, 0 8px 16px -4px rgba(79,70,229,0.45), inset 0 2px 2px rgba(255,255,255,0.35);
+    }
+    .btn-primary:active:not(:disabled) { box-shadow: 0 1px 0 #3730a3, 0 3px 8px rgba(79,70,229,0.35); }
+    .btn-wa {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      box-shadow: 0 4px 0 #047857, 0 8px 16px -4px rgba(16,185,129,0.45), inset 0 2px 2px rgba(255,255,255,0.35);
+    }
+    .btn-wa:active:not(:disabled) { box-shadow: 0 1px 0 #047857, 0 3px 8px rgba(16,185,129,0.35); }
+    .btn-sky {
+      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%);
+      color: #fff;
+      box-shadow: 0 4px 0 #0369a1, 0 8px 16px -4px rgba(14,165,233,0.4), inset 0 2px 2px rgba(255,255,255,0.4);
+    }
+    .btn-sky:active:not(:disabled) { box-shadow: 0 1px 0 #0369a1; }
+    .btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #451a03;
+      box-shadow: 0 4px 0 #b45309, 0 8px 16px -4px rgba(245,158,11,0.35), inset 0 2px 2px rgba(255,255,255,0.5);
+    }
+    .btn-danger {
+      background: linear-gradient(180deg, #fb7185 0%, #f43f5e 100%);
+      color: #fff;
+      box-shadow: 0 4px 0 #be123c, 0 8px 16px -4px rgba(244,63,94,0.4), inset 0 2px 2px rgba(255,255,255,0.35);
+    }
+    .btn-ghost {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 0 #cbd5e1, 0 5px 10px -4px rgba(30,41,59,0.12), inset 0 2px 2px rgba(255,255,255,0.95);
+    }
+    .btn-ghost:active:not(:disabled) { box-shadow: 0 1px 0 #cbd5e1; }
+
+    /* Inset 3D Inputs */
+    .input-3d {
+      width: 100%;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 0.62rem 0.88rem;
+      color: #1e293b;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: inset 0 2px 5px rgba(30,41,59,0.06), 0 1px 0 rgba(255,255,255,0.95);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .input-3d:focus {
+      background: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: inset 0 2px 4px rgba(79,70,229,0.07), 0 0 0 4px rgba(79,70,229,0.14);
+    }
+
+    /* Scrollbars */
+    .nice-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .nice-scroll::-webkit-scrollbar-track { background: transparent; }
+    .nice-scroll::-webkit-scrollbar-thumb { background: rgba(79,70,229,0.28); border-radius: 999px; }
+
+    /* Status Badges & Bars */
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .bar-3d-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      box-shadow: inset 0 2px 4px rgba(15,23,42,0.12);
+      overflow: hidden;
+    }
+    .bar-3d-fill {
+      height: 100%;
+      border-radius: 999px;
+      box-shadow: inset 0 2px 2px rgba(255,255,255,0.45);
+      transition: width 0.45s cubic-bezier(0.22,1,0.36,1);
+    }
+
+    /* Receipt Styles */
+    .receipt-paper {
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      margin: 0 auto;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px -8px rgba(15,23,42,0.16);
+    }
+    .receipt-58mm { width: 245px; padding: 12px; font-size: 10.5px; line-height: 1.4; }
+    .receipt-80mm { width: 320px; padding: 16px; font-size: 11.5px; line-height: 1.45; }
+    .receipt-a5 { width: 100%; max-width: 560px; padding: 24px; font-size: 12.5px; line-height: 1.5; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .receipt-hr { border-top: 1px dashed #94a3b8; margin: 8px 0; }
+    .stamp-badge {
+      display: inline-block;
+      border: 2.5px solid currentColor;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      padding: 2px 10px;
+      border-radius: 8px;
+      transform: rotate(-5deg);
+      font-size: 12px;
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 1000010;
+      background: rgba(15,23,42,0.45);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      animation: fadeIn 0.15s ease;
+    }
+    .modal-card { max-height: 90dvh; overflow-y: auto; animation: popIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.95) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+    #toast-container {
+      position: fixed; top: 16px; right: 16px; z-index: 1000050;
+      display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none; max-width: min(360px, calc(100vw - 32px));
+    }
+    .toast-item {
+      pointer-events: auto;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 0.82rem; font-weight: 700; color: #fff;
+      box-shadow: 0 12px 24px -6px rgba(15,23,42,0.28), inset 0 2px 2px rgba(255,255,255,0.3);
+      display: flex; align-items: center; gap: 8px;
+      animation: popIn 0.18s ease;
+    }
+
+    /* Print Media */
+    #print-area { display: none; }
+    @media print {
+      html, body { background: #fff !important; overflow: visible !important; height: auto !important; }
+      #app-root, #toast-container, #modal-root { display: none !important; }
+      #print-area { display: block !important; width: 100% !important; background: #fff !important; color: #000 !important; }
+      #print-area .receipt-paper { border: none !important; box-shadow: none !important; border-radius: 0 !important; margin: 0 auto !important; }
+      #print-area .receipt-58mm { width: 58mm !important; padding: 2mm !important; font-size: 9pt !important; }
+      #print-area .receipt-80mm { width: 80mm !important; padding: 3mm !important; font-size: 10pt !important; }
+      #print-area .receipt-a5 { width: 100% !important; max-width: 148mm !important; padding: 8mm !important; font-size: 11pt !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden Blogger Post Thumbnail -->
+  <div class="blogger-thumb-hidden" style="display:none;"><img alt="AV-PHONE Service HP 3D" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='630' viewBox='0 0 1200 630'><rect width='1200' height='630' fill='%234F46E5'/><rect x='70' y='70' width='1060' height='490' rx='48' fill='%23EEF2F9'/><text x='600' y='285' font-family='Arial,sans-serif' font-size='96' font-weight='900' fill='%231E293B' text-anchor='middle'>AV-PHONE</text><text x='600' y='370' font-family='Arial,sans-serif' font-size='40' font-weight='700' fill='%234F46E5' text-anchor='middle'>Service HP &amp; Gadget • Tema 3D</text></svg>" /></div>
+
+  <!-- Full-Page App Root -->
+  <div id="app-root">
+    <div class="clay-orb clay-orb-1"></div>
+    <div class="clay-orb clay-orb-2"></div>
+    <div class="clay-orb clay-orb-3"></div>
+    <div id="app-mount" class="relative z-10 w-full h-full flex"></div>
+  </div>
+
+  <div id="toast-container"></div>
+  <div id="modal-root"></div>
+  <div id="print-area"></div>
+
+  <script>
+    // KONFIGURASI APLIKASI
+    // UBAH IS_PREVIEW KE false JIKA AKAN DI-DEPLOY KE BLOGGER
+    const IS_PREVIEW = FALSE; // Set default true untuk Canvas
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbx5khINslSwp7XaHaX26opa-sR4OHdVcVz9FrYQNp_LHC7ZdjTF5Inc1nDtBpRyEZUV/exec";
+
+    const STORE_KEY = 'avphone_3d_data_v2';
+    const AUTH_KEY = 'avphone_3d_auth_v2';
+    const SB_KEY = 'avphone_3d_sb_collapsed';
+
+    const STATUS_LIST = ['Antre', 'Dicek', 'Menunggu Part', 'Dikerjakan', 'Siap Diambil', 'Diambil', 'Batal'];
+    const STATUS_STYLE = {
+      'Antre':         { pill: 'bg-slate-100 text-slate-700 border border-slate-200', bar: 'linear-gradient(90deg,#94a3b8,#64748b)' },
+      'Dicek':         { pill: 'bg-sky-100 text-sky-800 border border-sky-200', bar: 'linear-gradient(90deg,#38bdf8,#0ea5e9)' },
+      'Menunggu Part': { pill: 'bg-amber-100 text-amber-800 border border-amber-200', bar: 'linear-gradient(90deg,#fbbf24,#f59e0b)' },
+      'Dikerjakan':    { pill: 'bg-indigo-100 text-indigo-800 border border-indigo-200', bar: 'linear-gradient(90deg,#818cf8,#4f46e5)' },
+      'Siap Diambil':  { pill: 'bg-emerald-100 text-emerald-800 border border-emerald-200', bar: 'linear-gradient(90deg,#34d399,#10b981)' },
+      'Diambil':       { pill: 'bg-teal-100 text-teal-800 border border-teal-200', bar: 'linear-gradient(90deg,#2dd4bf,#0d9488)' },
+      'Batal':         { pill: 'bg-rose-100 text-rose-700 border border-rose-200', bar: 'linear-gradient(90deg,#fb7185,#f43f5e)' }
+    };
+
+    const DEFAULT_PENGATURAN = {
+      nama_toko: 'AV-PHONE Service Center',
+      alamat_toko: 'Jl. Raya Gunung Gangsir No. 12, Pasuruan',
+      no_wa_toko: '081234567890',
+      header_nota: 'Layanan Service HP, Tablet & Gadget Bergaransi',
+      footer_nota: 'Simpan nota ini sebagai bukti sah pengambilan & klaim garansi.',
+      syarat_garansi: 'Garansi berlaku untuk kerusakan yang sama dengan segel utuh & tidak terkena cairan/jatuh.',
+      template_wa_terima:
+`Halo Kak *{nama}* 👋
+Terima kasih telah servis di *{toko}*.
+
+🧾 *NOTA TANDA TERIMA*
+No. Nota : *{no_nota}*
+Unit     : {merk}
+Status   : *{status}*
+Total    : {total}
+DP/Bayar : {dp}
+Sisa     : *{sisa}*
+Garansi  : {garansi}
+
+Kami akan mengabari Kakak segera setelah unit selesai dikerjakan.`,
+      template_wa_selesai:
+`Halo Kak *{nama}* 🎉
+Unit Anda di *{toko}* sudah *SELESAI* & *{status}*!
+
+🧾 *RINCIAN NOTA*
+No. Nota : *{no_nota}*
+Unit     : {merk}
+Total    : {total}
+DP/Bayar : {dp}
+Sisa     : *{sisa}*
+Garansi  : {garansi}
+
+Silakan diambil dengan menunjukkan nomor nota ini. Terima kasih!`
+    };
+
+    function createDummyDB() {
+      return {
+        users: [
+          { id_user: 'U-1', username: 'admin', password: 'edudigital', nama_lengkap: 'Admin Utama AV-PHONE', role: 'Admin', status_aktif: 'Aktif' },
+          { id_user: 'U-2', username: 'teknisi', password: 'edudigital', nama_lengkap: 'Raka Teknisi', role: 'Teknisi', status_aktif: 'Aktif' },
+          { id_user: 'U-3', username: 'peserta', password: 'edudigital', nama_lengkap: 'Kasir / Teknisi', role: 'Teknisi', status_aktif: 'Aktif' }
+        ],
+        katalog: [
+          { id_item: 'K-01', nama_item: 'LCD Original OEM', kategori: 'LCD', harga_default: 650000, stok: 8 },
+          { id_item: 'K-02', nama_item: 'Baterai Tanam High Capacity', kategori: 'Baterai', harga_default: 240000, stok: 12 },
+          { id_item: 'K-03', nama_item: 'IC Charging / Konektor Type-C', kategori: 'Charging', harga_default: 150000, stok: 15 },
+          { id_item: 'K-04', nama_item: 'Ganti Backdoor Kaca', kategori: 'Lainnya', harga_default: 185000, stok: 6 },
+          { id_item: 'K-05', nama_item: 'Jasa Servis Software / Flashing', kategori: 'Jasa', harga_default: 95000, stok: 99 },
+          { id_item: 'K-06', nama_item: 'Bersih Mesin Water Damage', kategori: 'Jasa', harga_default: 250000, stok: 99 },
+          { id_item: 'K-07', nama_item: 'Flexible On/Off & Volume', kategori: 'Lainnya', harga_default: 85000, stok: 10 },
+          { id_item: 'K-08', nama_item: 'Tempered Glass Hydrogel', kategori: 'Lainnya', harga_default: 45000, stok: 25 }
+        ],
+        servis: [
+          { no_nota: 'AVP-20261228-001', tgl_masuk: '2026-12-28', nama_pelanggan: 'Budi Santoso', no_wa: '081234561111', merk_tipe: 'Samsung Galaxy A54 5G', imei_sn: '354890123456781', pin_pola: '1234', keluhan: 'LCD pecah & garis hijau', kelengkapan: 'Unit HP, Case', tindakan_perbaikan: 'Ganti LCD Original OEM', status_servis: 'Siap Diambil', biaya_sparepart: 650000, biaya_jasa: 100000, total_biaya: 750000, dp_bayar: 250000, sisa_bayar: 500000, garansi: '30 Hari', teknisi: 'Raka Teknisi', estimasi_selesai: '2026-12-28', catatan: 'Layar & sentuh normal', status_nota_wa: 'Terkirim', waktu_kirim_wa: '2026-12-28 14:20' },
+          { no_nota: 'AVP-20261228-002', tgl_masuk: '2026-12-28', nama_pelanggan: 'Siti Aminah', no_wa: '085648882222', merk_tipe: 'iPhone 13 128GB', imei_sn: '356789001122334', pin_pola: '2580', keluhan: 'Baterai drop & cepat panas', kelengkapan: 'Unit HP, Box', tindakan_perbaikan: 'Ganti Baterai Tanam High Capacity', status_servis: 'Dikerjakan', biaya_sparepart: 240000, biaya_jasa: 85000, total_biaya: 325000, dp_bayar: 100000, sisa_bayar: 225000, garansi: '30 Hari', teknisi: 'Raka Teknisi', estimasi_selesai: '2026-12-29', catatan: 'Sedang tes siklus charge', status_nota_wa: 'Belum', waktu_kirim_wa: '' },
+          { no_nota: 'AVP-20261227-001', tgl_masuk: '2026-12-27', nama_pelanggan: 'Andi Pratama', no_wa: '082143334444', merk_tipe: 'Xiaomi Redmi Note 12', imei_sn: '861234567890112', pin_pola: '-', keluhan: 'Tidak bisa cas, konektor longgar', kelengkapan: 'Unit HP', tindakan_perbaikan: 'Ganti IC Charging / Konektor Type-C', status_servis: 'Diambil', biaya_sparepart: 150000, biaya_jasa: 60000, total_biaya: 210000, dp_bayar: 210000, sisa_bayar: 0, garansi: '30 Hari', teknisi: 'Raka Teknisi', estimasi_selesai: '2026-12-27', catatan: 'Lunas & sudah diambil', status_nota_wa: 'Terkirim', waktu_kirim_wa: '2026-12-27 17:15' },
+          { no_nota: 'AVP-20261227-002', tgl_masuk: '2026-12-27', nama_pelanggan: 'Dewi Lestari', no_wa: '081357779999', merk_tipe: 'Oppo Reno 8', imei_sn: '869900112233445', pin_pola: 'Pola L', keluhan: 'Backdoor retak & fleksibel power keras', kelengkapan: 'Unit HP, SIM', tindakan_perbaikan: 'Menunggu stok backdoor hitam', status_servis: 'Menunggu Part', biaya_sparepart: 185000, biaya_jasa: 55000, total_biaya: 240000, dp_bayar: 100000, sisa_bayar: 140000, garansi: '14 Hari', teknisi: 'Raka Teknisi', estimasi_selesai: '2026-12-30', catatan: 'Supplier kirim besok', status_nota_wa: 'Belum', waktu_kirim_wa: '' },
+          { no_nota: 'AVP-20261226-001', tgl_masuk: '2026-12-26', nama_pelanggan: 'Rizky Ramadhan', no_wa: '087855551234', merk_tipe: 'Vivo V27 5G', imei_sn: '865544332211009', pin_pola: '-', keluhan: 'Bootloop / hang logo', kelengkapan: 'Unit HP', tindakan_perbaikan: 'Jasa Servis Software / Flashing', status_servis: 'Siap Diambil', biaya_sparepart: 0, biaya_jasa: 95000, total_biaya: 95000, dp_bayar: 0, sisa_bayar: 95000, garansi: '14 Hari', teknisi: 'Raka Teknisi', estimasi_selesai: '2026-12-27', catatan: 'Sudah normal kembali', status_nota_wa: 'Terkirim', waktu_kirim_wa: '2026-12-27 10:05' },
+          { no_nota: 'AVP-20261226-002', tgl_masuk: '2026-12-26', nama_pelanggan: 'Nur Hidayah', no_wa: '081933221100', merk_tipe: 'Realme 10', imei_sn: '864411223344556', pin_pola: '0000', keluhan: 'Kena air hujan, speaker kecil', kelengkapan: 'Unit HP, Case', tindakan_perbaikan: 'Pengecekan awal mesin', status_servis: 'Dicek', biaya_sparepart: 0, biaya_jasa: 250000, total_biaya: 250000, dp_bayar: 50000, sisa_bayar: 200000, garansi: '30 Hari', teknisi: 'Raka Teknisi', estimasi_selesai: '2026-12-29', catatan: 'Perlu ultrasonic cleaning', status_nota_wa: 'Belum', waktu_kirim_wa: '' },
+          { no_nota: 'AVP-20261225-001', tgl_masuk: '2026-12-25', nama_pelanggan: 'Fajar Nugroho', no_wa: '085233445566', merk_tipe: 'Poco X5 Pro', imei_sn: '867788990011223', pin_pola: '-', keluhan: 'Mati total setelah jatuh', kelengkapan: 'Unit HP', tindakan_perbaikan: 'Dibatalkan pelanggan', status_servis: 'Batal', biaya_sparepart: 0, biaya_jasa: 0, total_biaya: 0, dp_bayar: 0, sisa_bayar: 0, garansi: '-', teknisi: 'Raka Teknisi', estimasi_selesai: '-', catatan: 'Unit sudah dikembalikan', status_nota_wa: 'Belum', waktu_kirim_wa: '' },
+          { no_nota: 'AVP-20261228-003', tgl_masuk: '2026-12-28', nama_pelanggan: 'Ratna Sari', no_wa: '082244668800', merk_tipe: 'Infinix Note 30', imei_sn: '351122334455667', pin_pola: '7890', keluhan: 'Pasang tempered glass & tombol volume', kelengkapan: 'Unit HP', tindakan_perbaikan: 'Antre pengerjaan', status_servis: 'Antre', biaya_sparepart: 130000, biaya_jasa: 35000, total_biaya: 165000, dp_bayar: 0, sisa_bayar: 165000, garansi: '14 Hari', teknisi: 'Raka Teknisi', estimasi_selesai: '2026-12-28', catatan: '', status_nota_wa: 'Terkirim', waktu_kirim_wa: '2026-12-28 16:02' }
+        ],
+        logWa: [
+          { id_log: 'WA-001', no_nota: 'AVP-20261228-001', no_wa_tujuan: '6281234561111', jenis_nota: 'Nota Pengambilan / Pelunasan', isi_pesan: 'Halo Kak Budi Santoso, Samsung Galaxy A54 5G (AVP-20261228-001) sudah SIAP DIAMBIL. Sisa bayar Rp 500.000.', waktu_kirim: '2026-12-28 14:20', pengirim: 'Raka Teknisi', status_kirim: 'Terkirim' },
+          { id_log: 'WA-002', no_nota: 'AVP-20261227-001', no_wa_tujuan: '6282143334444', jenis_nota: 'Nota Pengambilan / Pelunasan', isi_pesan: 'Terima kasih Kak Andi Pratama, nota pelunasan Xiaomi Redmi Note 12 (LUNAS Rp 210.000). Garansi 30 Hari.', waktu_kirim: '2026-12-27 17:15', pengirim: 'Admin Utama AV-PHONE', status_kirim: 'Terkirim' },
+          { id_log: 'WA-003', no_nota: 'AVP-20261226-001', no_wa_tujuan: '6287855551234', jenis_nota: 'Nota Pengambilan / Pelunasan', isi_pesan: 'Halo Kak Rizky Ramadhan, Vivo V27 5G (AVP-20261226-001) sudah selesai flashing & siap diambil.', waktu_kirim: '2026-12-27 10:05', pengirim: 'Raka Teknisi', status_kirim: 'Terkirim' },
+          { id_log: 'WA-004', no_nota: 'AVP-20261228-003', no_wa_tujuan: '6282244668800', jenis_nota: 'Nota Tanda Terima', isi_pesan: 'Halo Kak Ratna Sari, tanda terima servis Infinix Note 30 (AVP-20261228-003). Total Rp 165.000.', waktu_kirim: '2026-12-28 16:02', pengirim: 'Raka Teknisi', status_kirim: 'Terkirim' }
+        ],
+        pengaturan: { ...DEFAULT_PENGATURAN }
+      };
+    }
+
+    /* Utilities */
+    const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const rp = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+    const todayISO = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    };
+    const nowStamp = () => {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2,'0');
+      return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+    const normWA = (p) => {
+      let s = String(p || '').replace(/[^0-9]/g, '');
+      if (s.startsWith('0')) s = '62' + s.slice(1);
+      else if (s.startsWith('8')) s = '62' + s;
+      return s;
+    };
+    const maskWA = (p) => {
+      const s = String(p || '');
+      return s.length <= 6 ? '***' : s.slice(0,4) + '****' + s.slice(-3);
+    };
+    const csvSafe = (v) => {
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g,'""')}"`;
+    };
+    const genNota = (list) => {
+      const d = new Date();
+      const prefix = `AVP-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-`;
+      let max = 0;
+      (list || []).forEach(x => {
+        if (String(x.no_nota).startsWith(prefix)) {
+          const n = parseInt(String(x.no_nota).slice(prefix.length), 10);
+          if (!isNaN(n) && n > max) max = n;
+        }
+      });
+      return prefix + String(max + 1).padStart(3, '0');
+    };
+    const initials = (name) => String(name || 'AV').trim().split(/\s+/).slice(0,2).map(w => w[0]?.toUpperCase() || '').join('') || 'AV';
+    const statusBadge = (st) => `<span class="badge-pill ${(STATUS_STYLE[st] || STATUS_STYLE.Antre).pill}">${esc(st)}</span>`;
+
+    function toast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const bg = {
+        success: 'linear-gradient(135deg,#10b981,#059669)',
+        error: 'linear-gradient(135deg,#f43f5e,#e11d48)',
+        info: 'linear-gradient(135deg,#6366f1,#4f46e5)',
+        warning: 'linear-gradient(135deg,#f59e0b,#d97706)'
+      }[type] || 'linear-gradient(135deg,#4f46e5,#3730a3)';
+      const ico = { success: '✅', error: '⚠️', info: 'ℹ️', warning: '🔔' }[type] || 'ℹ️';
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.style.background = bg;
+      el.innerHTML = `<span>${ico}</span><span>${esc(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 3000);
+    }
+
+    function openModal(title, bodyHtml, maxW = 'max-w-lg') {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="modal-backdrop" id="m-backdrop">
+          <div class="card-3d modal-card w-full ${maxW} p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200/80">
+              <h3 class="text-base font-extrabold text-slate-900">${esc(title)}</h3>
+              <button type="button" id="m-close" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+            </div>
+            <div>${bodyHtml}</div>
+          </div>
+        </div>`;
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('m-backdrop').onclick = (e) => { if (e.target.id === 'm-backdrop') closeModal(); };
+    }
+    function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    /* Data & LocalStorage Cache */
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.servis)) return parsed;
+        }
+      } catch (e) {}
+      const d = createDummyDB();
+      localStorage.setItem(STORE_KEY, JSON.stringify(d));
+      return d;
+    }
+    function saveDB() {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        users: state.users, katalog: state.katalog, servis: state.servis, logWa: state.logWa, pengaturan: state.pengaturan
+      }));
+    }
+
+    async function callGAS(action, payload = {}) {
+      const token = state.token || '';
+      if (IS_PREVIEW) {
+        await new Promise(r => setTimeout(r, 80));
+        return { ok: true, preview: true };
+      }
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload, token })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    }
+
+    /* App State */
+    const initDB = loadDB();
+    const state = {
+      token: localStorage.getItem(AUTH_KEY) ? JSON.parse(localStorage.getItem(AUTH_KEY)).token : '',
+      user: localStorage.getItem(AUTH_KEY) ? JSON.parse(localStorage.getItem(AUTH_KEY)).user : null,
+      sidebarCollapsed: localStorage.getItem(SB_KEY) === '1',
+      mobileDrawerOpen: false,
+      activeMenu: 'dashboard', // dashboard | input | antrean | nota | katalog | laporan | pengaturan
+      loginTab: 'login', // login | cek
+      pubQuery: '',
+      pubResults: null,
+      syncLabel: IS_PREVIEW ? 'Mode Preview • Data Lokal' : 'Tersinkronisasi GAS',
+      // Collections
+      users: initDB.users,
+      katalog: initDB.katalog,
+      servis: initDB.servis,
+      logWa: initDB.logWa,
+      pengaturan: { ...DEFAULT_PENGATURAN, ...initDB.pengaturan },
+      // Filters & sub-states
+      antreanQ: '',
+      antreanFilter: 'Semua',
+      notaTab: 'buat', // buat | riwayat
+      selectedNota: initDB.servis[0]?.no_nota || '',
+      notaJenis: 'Nota Tanda Terima',
+      notaFormat: '80mm',
+      notaShowPin: false,
+      notaMsg: '',
+      notaMsgDirty: false,
+      logQ: '',
+      katalogQ: '',
+      katalogCat: 'Semua',
+      lapPreset: 'semua',
+      lapStart: '',
+      lapEnd: ''
+    };
+
+    const MENU_DEFS = [
+      { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+      { id: 'input', label: 'Input Servis Baru', icon: '➕' },
+      { id: 'antrean', label: 'Antrean & Data Servis', icon: '🛠️', badgeType: 'active' },
+      { id: 'nota', label: 'Cetak Nota & WA', icon: '🧾', badgeType: 'wa', highlight: true },
+      { id: 'katalog', label: 'Katalog Sparepart & Jasa', icon: '📦' },
+      { id: 'laporan', label: 'Laporan & Riwayat', icon: '📈' },
+      { id: 'pengaturan', label: 'Pengaturan & Akun', icon: '⚙️' }
+    ];
+
+    /* WA Template & Receipt Builders */
+    function buildWaMsg(item, jenis) {
+      if (!item) return '';
+      const p = state.pengaturan;
+      const tpl = jenis === 'Nota Pengambilan / Pelunasan' ? p.template_wa_selesai : p.template_wa_terima;
+      const map = {
+        '{nama}': item.nama_pelanggan || '',
+        '{no_nota}': item.no_nota || '',
+        '{merk}': item.merk_tipe || '',
+        '{status}': item.status_servis || '',
+        '{total}': rp(item.total_biaya),
+        '{dp}': rp(item.dp_bayar),
+        '{sisa}': rp(item.sisa_bayar),
+        '{garansi}': item.garansi || '-',
+        '{toko}': p.nama_toko || 'AV-PHONE'
+      };
+      let out = tpl || '';
+      Object.entries(map).forEach(([k,v]) => { out = out.split(k).join(v); });
+      return out;
+    }
+
+    function receiptHTML(item, jenis, fmt, showPin) {
+      if (!item) return `<div class="text-center text-slate-400 py-10 text-sm font-semibold">Pilih transaksi untuk pratinjau nota.</div>`;
+      const p = state.pengaturan;
+      const cls = fmt === '58mm' ? 'receipt-58mm' : fmt === 'a5' ? 'receipt-a5' : 'receipt-80mm';
+      const lunas = Number(item.sisa_bayar) <= 0 && Number(item.total_biaya) > 0;
+      return `
+        <div class="receipt-paper ${cls}">
+          <div class="text-center">
+            <div class="font-extrabold text-indigo-950 ${fmt==='a5'?'text-xl':'text-sm'}">${esc(p.nama_toko)}</div>
+            <div class="text-[10px] text-slate-500">${esc(p.header_nota)}</div>
+            <div class="text-[9.5px] text-slate-600 mt-0.5">${esc(p.alamat_toko)}</div>
+            <div class="text-[9.5px] font-bold text-slate-700">WA: ${esc(p.no_wa_toko)}</div>
+          </div>
+          <div class="receipt-hr"></div>
+          <div class="text-center font-extrabold uppercase text-indigo-700 ${fmt==='a5'?'text-sm':'text-[10px]'}">${esc(jenis)}</div>
+          <div class="receipt-hr"></div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between"><span>No. Nota</span><span class="font-bold">${esc(item.no_nota)}</span></div>
+            <div class="flex justify-between"><span>Tanggal</span><span>${esc(item.tgl_masuk)}</span></div>
+            <div class="flex justify-between"><span>Pelanggan</span><span class="font-bold text-right">${esc(item.nama_pelanggan)}</span></div>
+            <div class="flex justify-between"><span>No. WA</span><span>${esc(item.no_wa)}</span></div>
+            <div class="flex justify-between"><span>Unit</span><span class="font-bold text-right">${esc(item.merk_tipe)}</span></div>
+            ${item.imei_sn ? `<div class="flex justify-between"><span>IMEI/SN</span><span>${esc(item.imei_sn)}</span></div>` : ''}
+            ${showPin && item.pin_pola ? `<div class="flex justify-between"><span>PIN/Pola</span><span class="font-bold">${esc(item.pin_pola)}</span></div>` : ''}
+            <div class="flex justify-between"><span>Status</span><span class="font-bold">${esc(item.status_servis)}</span></div>
+          </div>
+          <div class="receipt-hr"></div>
+          <div class="space-y-0.5">
+            <div><b>Keluhan:</b> ${esc(item.keluhan)}</div>
+            ${item.tindakan_perbaikan ? `<div><b>Tindakan:</b> ${esc(item.tindakan_perbaikan)}</div>` : ''}
+          </div>
+          <div class="receipt-hr"></div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between"><span>Sparepart</span><span>${rp(item.biaya_sparepart)}</span></div>
+            <div class="flex justify-between"><span>Biaya Jasa</span><span>${rp(item.biaya_jasa)}</span></div>
+            <div class="flex justify-between font-bold border-t border-slate-200 pt-0.5"><span>TOTAL</span><span>${rp(item.total_biaya)}</span></div>
+            <div class="flex justify-between"><span>DP / Bayar</span><span>${rp(item.dp_bayar)}</span></div>
+            <div class="flex justify-between font-extrabold text-indigo-950"><span>SISA BAYAR</span><span>${rp(item.sisa_bayar)}</span></div>
+          </div>
+          <div class="text-center my-2">
+            <span class="stamp-badge ${lunas ? 'text-emerald-600' : 'text-amber-600'}">${lunas ? 'LUNAS' : 'BELUM LUNAS'}</span>
+          </div>
+          <div class="receipt-hr"></div>
+          <div class="flex justify-between text-[10px]"><span>Garansi</span><b>${esc(item.garansi || '-')}</b></div>
+          <div class="text-[9.5px] text-slate-600 mt-1 leading-snug">${esc(p.syarat_garansi)}</div>
+          <div class="text-center text-[9.5px] font-bold text-indigo-800 mt-2">${esc(p.footer_nota)}</div>
+        </div>`;
+    }
+
+    function downloadReceiptPNG(item, jenis, showPin) {
+      if (!item) return;
+      const p = state.pengaturan;
+      const scale = 2, w = 420, h = 680;
+      const c = document.createElement('canvas');
+      c.width = w * scale; c.height = h * scale;
+      const ctx = c.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#4f46e5'; ctx.fillRect(0, 0, w, 8);
+
+      let y = 38; const px = 24;
+      const hr = () => { ctx.save(); ctx.strokeStyle = '#94a3b8'; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(px,y); ctx.lineTo(w-px,y); ctx.stroke(); ctx.restore(); y += 16; };
+      const kv = (k, v, bold = false, col = '#0f172a') => {
+        ctx.font = bold ? 'bold 12px monospace' : '11.5px monospace';
+        ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText(k, px, y);
+        ctx.textAlign = 'right'; ctx.fillText(String(v), w - px, y); y += 20;
+      };
+
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#1e293b'; ctx.fillText(p.nama_toko, w/2, y, w-40); y += 20;
+      ctx.font = '11px sans-serif'; ctx.fillStyle = '#64748b'; ctx.fillText(p.alamat_toko, w/2, y, w-40); y += 16;
+      ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = '#334155'; ctx.fillText('WA: ' + p.no_wa_toko, w/2, y); y += 18;
+      hr();
+      ctx.font = 'bold 12px monospace'; ctx.fillStyle = '#4f46e5'; ctx.fillText(jenis.toUpperCase(), w/2, y); y += 14;
+      hr();
+      kv('No. Nota', item.no_nota, true);
+      kv('Tanggal', item.tgl_masuk);
+      kv('Pelanggan', item.nama_pelanggan, true);
+      kv('No. WA', item.no_wa);
+      kv('Unit', item.merk_tipe, true);
+      if (item.imei_sn) kv('IMEI/SN', item.imei_sn);
+      if (showPin && item.pin_pola) kv('PIN/Pola', item.pin_pola, true);
+      kv('Status', item.status_servis, true);
+      hr();
+      ctx.textAlign = 'left'; ctx.font = '11px monospace'; ctx.fillStyle = '#1e293b';
+      ctx.fillText('Keluhan: ' + String(item.keluhan || '-').slice(0, 44), px, y); y += 18;
+      ctx.fillText('Tindakan: ' + String(item.tindakan_perbaikan || '-').slice(0, 43), px, y); y += 16;
+      hr();
+      kv('Sparepart', rp(item.biaya_sparepart));
+      kv('Biaya Jasa', rp(item.biaya_jasa));
+      kv('TOTAL BIAYA', rp(item.total_biaya), true);
+      kv('DP / Bayar', rp(item.dp_bayar));
+      kv('SISA BAYAR', rp(item.sisa_bayar), true, '#312e81');
+      kv('Garansi', item.garansi || '-');
+      hr();
+      const lunas = Number(item.sisa_bayar) <= 0 && Number(item.total_biaya) > 0;
+      ctx.save(); ctx.translate(w/2, y + 18); ctx.rotate(-0.08);
+      ctx.strokeStyle = lunas ? '#059669' : '#d97706'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(-64, -14, 128, 28);
+      ctx.font = 'bold 14px sans-serif'; ctx.fillStyle = lunas ? '#059669' : '#d97706';
+      ctx.textAlign = 'center'; ctx.fillText(lunas ? 'LUNAS' : 'BELUM LUNAS', 0, 5);
+      ctx.restore();
+      y += 52;
+      ctx.textAlign = 'center'; ctx.font = '10px sans-serif'; ctx.fillStyle = '#64748b';
+      ctx.fillText(String(p.footer_nota || '').slice(0, 62), w/2, y, w-36);
+
+      const a = document.createElement('a');
+      a.download = `Nota-${item.no_nota}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+      toast(`Nota PNG berhasil diunduh: Nota-${item.no_nota}.png`);
+    }
+
+    /* Inline Logo SVG */
+    const LOGO_SVG = `
+      <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="2" width="12" height="20" rx="3" />
+        <path d="M10.5 18h3" />
+        <path d="M9.5 9.5a2.5 2.5 0 0 1 3.5-2.3l-1.5 1.5 1.8 1.8 1.5-1.5a2.5 2.5 0 0 1-2.3 3.5l-2 2-1.5-1.5 2-2Z" />
+      </svg>`;
+
+    /* Login & Public Status Check */
+    function renderLogin() {
+      const p = state.pengaturan;
+      return `
+        <div class="w-full h-full overflow-y-auto nice-scroll flex items-center justify-center p-4 sm:p-6">
+          <div class="w-full max-w-md space-y-4">
+            <div class="text-center space-y-2">
+              <div class="inline-flex w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 items-center justify-center" style="box-shadow:0 12px 24px -6px rgba(79,70,229,0.5), inset 0 2px 3px rgba(255,255,255,0.4);">
+                ${LOGO_SVG.replace('w-6 h-6','w-9 h-9')}
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">${esc(p.nama_toko)}</h1>
+              <p class="text-xs font-bold text-indigo-600">${esc(state.syncLabel)}</p>
+            </div>
+
+            <div class="card-3d p-1.5 grid grid-cols-2 gap-1.5">
+              <button type="button" id="ltab-login" class="py-2.5 rounded-2xl text-sm font-extrabold transition ${state.loginTab==='login'?'bg-indigo-600 text-white shadow-md':'text-slate-600'}">🔐 Login Staff</button>
+              <button type="button" id="ltab-cek" class="py-2.5 rounded-2xl text-sm font-extrabold transition ${state.loginTab==='cek'?'bg-sky-500 text-white shadow-md':'text-slate-600'}">🔍 Cek Status Servis</button>
+            </div>
+
+            <div class="card-3d p-6">
+              ${state.loginTab === 'login' ? `
+                <form id="login-form" class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1.5">Username</label>
+                    <input type="text" id="l-user" class="input-3d" placeholder="admin / teknisi / peserta" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1.5">Password</label>
+                    <input type="password" id="l-pass" class="input-3d" placeholder="Masukkan password" required />
+                  </div>
+                  <button type="submit" class="btn-3d btn-primary w-full py-3 text-sm">Masuk ke Workspace →</button>
+                </form>
+                <div class="mt-4 pt-4 border-t border-slate-200/80 space-y-2">
+                  <div class="text-[11px] font-extrabold text-slate-500 uppercase text-center">Quick-Fill Akun Preview</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="qf-admin" class="btn-3d btn-ghost py-2 text-xs">👑 Admin</button>
+                    <button type="button" id="qf-teknisi" class="btn-3d btn-ghost py-2 text-xs">🛠️ Teknisi</button>
+                  </div>
+                </div>
+              ` : `
+                <form id="pub-form" class="flex gap-2">
+                  <input type="text" id="pub-q" class="input-3d" placeholder="No. Nota / No. WA..." value="${esc(state.pubQuery)}" required />
+                  <button type="submit" class="btn-3d btn-sky shrink-0 text-sm px-4">Cek</button>
+                </form>
+                <div id="pub-out" class="mt-4 space-y-3">${renderPubResults()}</div>
+              `}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderPubResults() {
+      if (state.pubResults === null) {
+        return `<div class="text-center text-xs text-slate-500 py-2">Cek progres servis tanpa login menggunakan Nomor Nota atau No. WhatsApp.</div>`;
+      }
+      if (!state.pubResults.length) {
+        return `<div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 text-center">Data tidak ditemukan. Periksa kembali nomor nota / WA Anda.</div>`;
+      }
+      const steps = ['Antre', 'Dicek', 'Menunggu Part', 'Dikerjakan', 'Siap Diambil', 'Diambil'];
+      return state.pubResults.map(r => {
+        const idx = steps.indexOf(r.status_servis);
+        const pct = r.status_servis === 'Batal' ? 0 : Math.max(10, Math.round(((idx + 1) / steps.length) * 100));
+        return `
+          <div class="card-3d-sm p-4 space-y-2.5 text-xs">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <div class="font-mono font-extrabold text-indigo-700">${esc(r.no_nota)}</div>
+                <div class="text-sm font-extrabold text-slate-900">${esc(r.merk_tipe)}</div>
+                <div class="text-slate-500 font-semibold">${esc(r.nama_pelanggan)} • ${esc(maskWA(r.no_wa))}</div>
+              </div>
+              ${statusBadge(r.status_servis)}
+            </div>
+            <div>
+              <div class="bar-3d-track"><div class="bar-3d-fill" style="width:${pct}%;background:${(STATUS_STYLE[r.status_servis]||STATUS_STYLE.Antre).bar};"></div></div>
+              <div class="flex justify-between text-[9px] font-bold text-slate-400 mt-1">
+                <span>Antre</span><span>Dicek</span><span>Part</span><span>Proses</span><span>Siap</span><span>Diambil</span>
+              </div>
+            </div>
+            <div class="border-t border-slate-200 pt-2 space-y-0.5 text-slate-600">
+              <div class="flex justify-between"><span>Estimasi Biaya</span><b class="text-slate-900">${rp(r.total_biaya)}</b></div>
+              <div class="flex justify-between"><span>Sisa Bayar</span><b class="text-indigo-800">${rp(r.sisa_bayar)}</b></div>
+              <div class="flex justify-between"><span>Garansi</span><b>${esc(r.garansi || '-')}</b></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    /* Main Workspace with Persistent LEFT SIDEBAR */
+    function renderShell() {
+      const u = state.user;
+      const activeCount = state.servis.filter(s => ['Antre','Dicek','Menunggu Part','Dikerjakan','Siap Diambil'].includes(s.status_servis)).length;
+      const waSentCount = state.logWa.length;
+      const menuTitle = MENU_DEFS.find(m => m.id === state.activeMenu)?.label || 'Dashboard';
+
+      return `
+        <div class="w-full h-full flex overflow-hidden relative">
+          <!-- Mobile Backdrop -->
+          ${state.mobileDrawerOpen ? `<div id="drawer-backdrop" class="lg:hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50"></div>` : ''}
+
+          <!-- PERSISTENT LEFT SIDEBAR -->
+          <aside id="left-sidebar" class="${state.sidebarCollapsed ? 'collapsed' : ''} ${state.mobileDrawerOpen ? 'mobile-open' : ''}">
+            <!-- Sidebar Header: Logo + Collapse Button -->
+            <div class="p-4 flex items-center justify-between gap-2 border-b border-slate-200/70 sb-logo-wrap">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center shrink-0" style="box-shadow:0 8px 16px -4px rgba(79,70,229,0.5), inset 0 2px 2px rgba(255,255,255,0.4);">
+                  ${LOGO_SVG}
+                </div>
+                <div class="min-w-0 sb-hide-collapsed">
+                  <div class="font-extrabold text-sm text-slate-900 leading-tight truncate">AV-PHONE</div>
+                  <div class="text-[11px] font-bold text-indigo-600 leading-tight truncate">Service HP 3D</div>
+                </div>
+              </div>
+              <button type="button" id="sb-toggle-btn" class="hidden lg:inline-flex w-8 h-8 rounded-xl btn-ghost items-center justify-center text-xs shrink-0" title="${state.sidebarCollapsed ? 'Perluas Sidebar' : 'Kecilkan Sidebar'}">
+                ${state.sidebarCollapsed ? '»' : '«'}
+              </button>
+              <button type="button" id="sb-close-mobile" class="lg:hidden w-8 h-8 rounded-xl bg-slate-100 font-bold text-slate-600">✕</button>
+            </div>
+
+            <!-- Sidebar Vertical Nav -->
+            <nav class="flex-1 overflow-y-auto nice-scroll p-3 space-y-1.5">
+              ${MENU_DEFS.map(m => {
+                const isAct = state.activeMenu === m.id;
+                const activeCls = isAct ? (m.highlight ? 'active-wa' : 'active') : '';
+                let badge = '';
+                if (m.badgeType === 'active' && activeCount > 0) {
+                  badge = `<span class="sb-hide-collapsed px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isAct?'bg-white/25 text-white':'bg-indigo-100 text-indigo-700'}">${activeCount}</span>`;
+                } else if (m.badgeType === 'wa') {
+                  badge = `<span class="sb-hide-collapsed px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isAct?'bg-white/25 text-white':'bg-emerald-100 text-emerald-700'}">${waSentCount}</span>`;
+                }
+                return `
+                  <button type="button" data-nav="${m.id}" data-tooltip="${esc(m.label)}" class="sb-nav-btn ${activeCls}">
+                    <span class="text-base leading-none shrink-0">${m.icon}</span>
+                    <span class="sb-hide-collapsed flex-1 truncate">${esc(m.label)}</span>
+                    ${badge}
+                  </button>`;
+              }).join('')}
+            </nav>
+
+            <!-- Sidebar Bottom: User Profile + Public Lookup + Logout -->
+            <div class="p-3 border-t border-slate-200/70 space-y-2">
+              <div class="card-3d-sm p-2.5 flex items-center gap-2.5 sb-user-wrap">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+                  ${esc(initials(u?.nama_lengkap))}
+                </div>
+                <div class="min-w-0 sb-hide-collapsed">
+                  <div class="text-xs font-extrabold text-slate-900 truncate">${esc(u?.nama_lengkap)}</div>
+                  <span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full ${u?.role==='Admin'?'bg-indigo-100 text-indigo-800':'bg-sky-100 text-sky-800'}">${esc(u?.role)}</span>
+                </div>
+              </div>
+              <button type="button" id="sb-pub-btn" data-tooltip="Cek Status Publik" class="sb-nav-btn py-2 text-xs text-sky-700 bg-sky-50/80 hover:bg-sky-100">
+                <span class="shrink-0">🔍</span>
+                <span class="sb-hide-collapsed truncate">Cek Status Publik</span>
+              </button>
+              <button type="button" id="sb-logout-btn" data-tooltip="Keluar" class="btn-3d btn-danger w-full py-2 text-xs">
+                <span>🚪</span><span class="sb-hide-collapsed">Keluar</span>
+              </button>
+            </div>
+          </aside>
+
+          <!-- MAIN WORKSPACE -->
+          <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+            <!-- Slim Mobile/Tablet Top Bar -->
+            <header class="lg:hidden px-3 pt-3 pb-1 shrink-0 z-20">
+              <div class="card-3d-sm px-3 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <button type="button" id="mobile-menu-btn" class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold flex items-center justify-center shrink-0">☰</button>
+                  <h2 class="text-sm font-extrabold text-slate-900 truncate">${esc(menuTitle)}</h2>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" id="mobile-quick-search" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm" title="Cari Cepat">🔍</button>
+                  <button type="button" data-quick-nav="input" class="btn-3d btn-primary py-1.5 px-3 text-xs">+ Servis</button>
+                </div>
+              </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <main class="flex-1 overflow-y-auto nice-scroll p-3 sm:p-5 lg:p-6">
+              <div class="max-w-7xl mx-auto">
+                <!-- Desktop Subtle Header Strip -->
+                <div class="hidden lg:flex items-center justify-between gap-3 mb-5">
+                  <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">${esc(menuTitle)}</h2>
+                    <div class="text-xs font-semibold text-slate-500">${esc(state.pengaturan.nama_toko)} • ${esc(state.syncLabel)}</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" data-quick-nav="input" class="btn-3d btn-primary text-xs">➕ Servis Baru</button>
+                    <button type="button" data-quick-nav="nota" class="btn-3d btn-wa text-xs">🧾 Cetak Nota &amp; WA</button>
+                  </div>
+                </div>
+                ${renderView()}
+              </div>
+            </main>
+          </div>
+        </div>`;
+    }
+
+    function renderView() {
+      switch (state.activeMenu) {
+        case 'dashboard': return vDashboard();
+        case 'input': return vInputServis();
+        case 'antrean': return vAntrean();
+        case 'nota': return vNotaWA();
+        case 'katalog': return vKatalog();
+        case 'laporan': return vLaporan();
+        case 'pengaturan': return vPengaturan();
+        default: return vDashboard();
+      }
+    }
+
+    /* A. DASHBOARD */
+    function vDashboard() {
+      const t = todayISO();
+      const isAdmin = state.user?.role === 'Admin';
+      const masukToday = state.servis.filter(s => s.tgl_masuk === t).length;
+      const proses = state.servis.filter(s => ['Antre','Dicek','Menunggu Part','Dikerjakan'].includes(s.status_servis)).length;
+      const siap = state.servis.filter(s => s.status_servis === 'Siap Diambil').length;
+      const diambil = state.servis.filter(s => s.status_servis === 'Diambil').length;
+      const omzet = state.servis.filter(s => s.status_servis === 'Diambil').reduce((a,b)=>a+(Number(b.total_biaya)||0),0);
+      const total = Math.max(1, state.servis.length);
+
+      return `
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+            ${[
+              { lbl: 'Masuk Hari Ini', val: masukToday, ico: '📥', col: 'text-indigo-700' },
+              { lbl: 'Proses Pengerjaan', val: proses, ico: '⚙️', col: 'text-sky-600' },
+              { lbl: 'Siap Diambil', val: siap, ico: '✨', col: 'text-emerald-600' },
+              { lbl: 'Sudah Diambil', val: diambil, ico: '✅', col: 'text-teal-700' },
+              isAdmin
+                ? { lbl: 'Pendapatan (Diambil)', val: rp(omzet), ico: '💰', col: 'text-amber-600', sm: true }
+                : { lbl: 'Total Unit', val: state.servis.length, ico: '📱', col: 'text-slate-800' }
+            ].map(k => `
+              <div class="card-3d p-4 space-y-1.5">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-500"><span>${esc(k.lbl)}</span><span class="text-lg">${k.ico}</span></div>
+                <div class="${k.sm?'text-lg sm:text-xl':'text-2xl sm:text-3xl'} font-extrabold ${k.col}">${esc(k.val)}</div>
+              </div>`).join('')}
+          </div>
+
+          <div class="card-3d p-4 flex flex-wrap gap-2">
+            <button type="button" data-quick-nav="input" class="btn-3d btn-primary text-xs sm:text-sm">+ Input Servis Baru</button>
+            <button type="button" data-quick-nav="nota" class="btn-3d btn-wa text-xs sm:text-sm">🧾 Cetak Nota &amp; Kirim WA</button>
+            <button type="button" id="dash-pub-btn" class="btn-3d btn-sky text-xs sm:text-sm">🔍 Cek Status Publik</button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <div class="card-3d p-5 lg:col-span-2 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">📊 Distribusi Status Servis</h3>
+              ${STATUS_LIST.map(st => {
+                const c = state.servis.filter(s => s.status_servis === st).length;
+                const pct = Math.round((c / total) * 100);
+                return `
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs font-bold"><span>${esc(st)}</span><span class="text-slate-500">${c} (${pct}%)</span></div>
+                    <div class="bar-3d-track"><div class="bar-3d-fill" style="width:${pct}%;background:${STATUS_STYLE[st].bar};"></div></div>
+                  </div>`;
+              }).join('')}
+            </div>
+
+            <div class="card-3d p-5 lg:col-span-3 space-y-3">
+              <div class="flex justify-between items-center">
+                <h3 class="text-sm font-extrabold text-slate-900">🕒 Antrean Terbaru</h3>
+                <button type="button" data-quick-nav="antrean" class="text-xs font-extrabold text-indigo-600 hover:underline">Lihat semua →</button>
+              </div>
+              <div class="space-y-2.5">
+                ${state.servis.slice(0,5).map(s => `
+                  <div class="card-3d-sm p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-mono text-xs font-extrabold text-indigo-700">${esc(s.no_nota)}</span>
+                        ${statusBadge(s.status_servis)}
+                      </div>
+                      <div class="text-sm font-bold text-slate-900 truncate">${esc(s.nama_pelanggan)} — ${esc(s.merk_tipe)}</div>
+                      <div class="text-xs text-slate-500">Sisa: <b>${rp(s.sisa_bayar)}</b></div>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                      <button type="button" data-open-nota="${esc(s.no_nota)}" class="btn-3d btn-wa py-1.5 px-2.5 text-xs">🧾 WA</button>
+                      <button type="button" data-edit-servis="${esc(s.no_nota)}" class="btn-3d btn-ghost py-1.5 px-2.5 text-xs">Edit</button>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* B. INPUT SERVIS BARU */
+    function vInputServis() {
+      const no = genNota(state.servis);
+      return `
+        <div class="card-3d p-5 max-w-4xl space-y-4">
+          <div class="pb-3 border-b border-slate-200/80">
+            <h3 class="text-base font-extrabold text-slate-900">➕ Penerimaan Unit Servis Baru</h3>
+            <div class="text-xs font-semibold text-slate-500">No. Nota Otomatis: <span class="font-mono font-extrabold text-indigo-700">${esc(no)}</span></div>
+          </div>
+          <form id="input-form" class="space-y-4">
+            <input type="hidden" id="in-no" value="${esc(no)}" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Tanggal Masuk *</label><input type="date" id="in-tgl" class="input-3d" value="${todayISO()}" required /></div>
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Estimasi Selesai</label><input type="date" id="in-est" class="input-3d" value="${todayISO()}" /></div>
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Nama Pelanggan *</label><input type="text" id="in-nama" class="input-3d" placeholder="Nama lengkap" required /></div>
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">No. WhatsApp *</label><input type="tel" id="in-wa" class="input-3d" placeholder="0812xxxxxxxx" required /></div>
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Merk &amp; Tipe HP *</label><input type="text" id="in-merk" class="input-3d" placeholder="Contoh: Samsung Galaxy A54" required /></div>
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">IMEI / Serial Number</label><input type="text" id="in-imei" class="input-3d" placeholder="Opsional" /></div>
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">PIN / Pola Layar</label><input type="text" id="in-pin" class="input-3d" placeholder="Opsional" /></div>
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Teknisi</label><input type="text" id="in-tek" class="input-3d" value="${esc(state.user?.nama_lengkap || '')}" /></div>
+            </div>
+            <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Keluhan / Kerusakan *</label><textarea id="in-keluhan" rows="2" class="input-3d" placeholder="Deskripsikan kerusakan..." required></textarea></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Kelengkapan</label><input type="text" id="in-lengkap" class="input-3d" value="Unit HP" placeholder="Unit HP, Case, SIM, Charger..." /></div>
+              <div>
+                <label class="block text-xs font-extrabold text-slate-600 mb-1">Ambil Cepat dari Katalog</label>
+                <select id="in-katalog-pick" class="input-3d">
+                  <option value="">-- Pilih Sparepart / Jasa --</option>
+                  ${state.katalog.map(k => `<option value="${esc(k.id_item)}">${esc(k.nama_item)} (${esc(k.kategori)} - ${rp(k.harga_default)})</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="card-3d-sm p-4 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Biaya Sparepart (Rp)</label><input type="number" id="in-sp" class="input-3d" min="0" value="0" /></div>
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Biaya Jasa (Rp)</label><input type="number" id="in-js" class="input-3d" min="0" value="0" /></div>
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">DP / Bayar (Rp)</label><input type="number" id="in-dp" class="input-3d" min="0" value="0" /></div>
+              </div>
+              <div class="flex flex-wrap justify-between gap-2 text-sm pt-2 border-t border-slate-200">
+                <span>Total: <b id="in-calc-tot" class="text-indigo-900">Rp 0</b></span>
+                <span>Sisa Bayar: <b id="in-calc-sisa" class="text-emerald-700">Rp 0</b></span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Garansi</label><input type="text" id="in-garansi" class="input-3d" value="30 Hari" /></div>
+              <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Catatan</label><input type="text" id="in-cat" class="input-3d" placeholder="Catatan tambahan..." /></div>
+            </div>
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button type="submit" data-mode="nota" class="btn-3d btn-wa text-sm">💾 Simpan &amp; Buka Nota</button>
+              <button type="submit" data-mode="saja" class="btn-3d btn-primary text-sm">💾 Simpan Saja</button>
+              <button type="reset" class="btn-3d btn-ghost text-sm">Reset Form</button>
+            </div>
+          </form>
+        </div>`;
+    }
+
+    /* C. ANTREAN & DATA SERVIS */
+    function vAntrean() {
+      const isAdmin = state.user?.role === 'Admin';
+      const q = state.antreanQ.trim().toLowerCase();
+      const rows = state.servis.filter(s => {
+        const ms = state.antreanFilter === 'Semua' || s.status_servis === state.antreanFilter;
+        const mq = !q || [s.no_nota, s.nama_pelanggan, s.no_wa, s.merk_tipe, s.imei_sn].some(f => String(f||'').toLowerCase().includes(q));
+        return ms && mq;
+      });
+      return `
+        <div class="space-y-4">
+          <div class="card-3d p-4 space-y-3">
+            <input type="text" id="antrean-q" class="input-3d" placeholder="Cari No. Nota, Nama, No. WA, Merk/Tipe, atau IMEI..." value="${esc(state.antreanQ)}" />
+            <div class="flex flex-wrap gap-1.5">
+              ${['Semua', ...STATUS_LIST].map(st => {
+                const cnt = st==='Semua' ? state.servis.length : state.servis.filter(s=>s.status_servis===st).length;
+                return `<button type="button" data-af="${st}" class="px-3 py-1.5 rounded-full text-xs font-extrabold transition ${state.antreanFilter===st?'bg-indigo-600 text-white shadow-sm':'bg-white text-slate-600 border border-slate-200'}">${esc(st)} (${cnt})</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="hidden md:block card-3d overflow-hidden">
+            <div class="overflow-x-auto nice-scroll">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-indigo-50/80 text-[11px] font-extrabold uppercase text-indigo-900 border-b border-indigo-100">
+                    <th class="p-3.5">No. Nota</th><th class="p-3.5">Pelanggan</th><th class="p-3.5">Unit &amp; Keluhan</th><th class="p-3.5">Status</th><th class="p-3.5 text-right">Biaya / Sisa</th><th class="p-3.5 text-center">WA</th><th class="p-3.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.map(s => `
+                    <tr class="hover:bg-indigo-50/30">
+                      <td class="p-3.5 font-mono font-extrabold text-indigo-700 whitespace-nowrap">${esc(s.no_nota)}<div class="font-sans text-slate-400 font-semibold">${esc(s.tgl_masuk)}</div></td>
+                      <td class="p-3.5"><div class="font-bold text-slate-900">${esc(s.nama_pelanggan)}</div><div class="font-mono text-slate-500">${esc(s.no_wa)}</div></td>
+                      <td class="p-3.5 max-w-[220px]"><div class="font-bold text-slate-900 truncate">${esc(s.merk_tipe)}</div><div class="text-slate-500 truncate">${esc(s.keluhan)}</div></td>
+                      <td class="p-3.5">
+                        <select data-qstat="${esc(s.no_nota)}" class="text-[11px] font-bold rounded-xl border border-slate-200 bg-white px-2 py-1">
+                          ${STATUS_LIST.map(st => `<option value="${st}" ${s.status_servis===st?'selected':''}>${st}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td class="p-3.5 text-right whitespace-nowrap"><div class="font-bold">${rp(s.total_biaya)}</div><div class="font-extrabold ${Number(s.sisa_bayar)>0?'text-rose-600':'text-emerald-600'}">Sisa: ${rp(s.sisa_bayar)}</div></td>
+                      <td class="p-3.5 text-center">${s.status_nota_wa==='Terkirim'?`<span class="badge-pill bg-emerald-100 text-emerald-800">WA Terkirim</span>`:`<span class="badge-pill bg-slate-100 text-slate-500">Belum Kirim</span>`}</td>
+                      <td class="p-3.5 text-right whitespace-nowrap">
+                        <button type="button" data-open-nota="${esc(s.no_nota)}" class="btn-3d btn-wa py-1 px-2 text-[11px]">🧾</button>
+                        <button type="button" data-edit-servis="${esc(s.no_nota)}" class="btn-3d btn-ghost py-1 px-2 text-[11px]">✏️</button>
+                        ${isAdmin ? `<button type="button" data-del-servis="${esc(s.no_nota)}" class="btn-3d btn-danger py-1 px-2 text-[11px]">🗑️</button>` : ''}
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="md:hidden space-y-3">
+            ${rows.map(s => `
+              <div class="card-3d p-4 space-y-2.5 text-xs">
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <div class="font-mono font-extrabold text-indigo-700">${esc(s.no_nota)}</div>
+                    <div class="text-sm font-extrabold text-slate-900">${esc(s.nama_pelanggan)}</div>
+                    <div class="text-slate-500 font-semibold">${esc(s.merk_tipe)}</div>
+                  </div>
+                  ${s.status_nota_wa==='Terkirim'?`<span class="badge-pill bg-emerald-100 text-emerald-800">WA Terkirim</span>`:`<span class="badge-pill bg-slate-100 text-slate-500">Belum</span>`}
+                </div>
+                <div class="flex justify-between items-center gap-2">
+                  <select data-qstat="${esc(s.no_nota)}" class="text-xs font-bold rounded-xl border border-slate-200 bg-white px-2.5 py-1.5">
+                    ${STATUS_LIST.map(st => `<option value="${st}" ${s.status_servis===st?'selected':''}>${st}</option>`).join('')}
+                  </select>
+                  <div class="text-right"><b>${rp(s.total_biaya)}</b><div class="font-extrabold ${Number(s.sisa_bayar)>0?'text-rose-600':'text-emerald-600'}">Sisa: ${rp(s.sisa_bayar)}</div></div>
+                </div>
+                <div class="flex gap-2 pt-2 border-t border-slate-100">
+                  <button type="button" data-open-nota="${esc(s.no_nota)}" class="btn-3d btn-wa flex-1 py-2 text-xs">🧾 Nota &amp; WA</button>
+                  <button type="button" data-edit-servis="${esc(s.no_nota)}" class="btn-3d btn-ghost px-3 py-2 text-xs">Edit</button>
+                  ${isAdmin ? `<button type="button" data-del-servis="${esc(s.no_nota)}" class="btn-3d btn-danger px-3 py-2 text-xs">🗑️</button>` : ''}
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    /* D. CETAK NOTA & WA */
+    function vNotaWA() {
+      const item = state.servis.find(s => s.no_nota === state.selectedNota) || state.servis[0] || null;
+      if (item && !state.notaMsgDirty) state.notaMsg = buildWaMsg(item, state.notaJenis);
+      const lq = state.logQ.trim().toLowerCase();
+      const logs = state.logWa.filter(l => !lq || [l.no_nota, l.no_wa_tujuan, l.jenis_nota, l.pengirim].some(f => String(f||'').toLowerCase().includes(lq)));
+
+      return `
+        <div class="space-y-4">
+          <div class="card-3d p-1.5 inline-flex gap-1.5 flex-wrap">
+            <button type="button" data-ntab="buat" class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition ${state.notaTab==='buat'?'bg-indigo-600 text-white shadow-md':'text-slate-600'}">🧾 Cetak &amp; Kirim Nota</button>
+            <button type="button" data-ntab="riwayat" class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition ${state.notaTab==='riwayat'?'bg-emerald-600 text-white shadow-md':'text-slate-600'}">📤 Riwayat Nota Terkirim WA (${state.logWa.length})</button>
+          </div>
+
+          ${state.notaTab === 'buat' ? `
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+              <div class="xl:col-span-6 space-y-4">
+                <div class="card-3d p-5 space-y-3">
+                  <div>
+                    <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">Pilih Transaksi</label>
+                    <select id="n-sel" class="input-3d font-semibold">
+                      ${state.servis.map(s => `<option value="${esc(s.no_nota)}" ${item?.no_nota===s.no_nota?'selected':''}>${esc(s.no_nota)} — ${esc(s.nama_pelanggan)} (${esc(s.merk_tipe)})</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">Jenis Nota</label>
+                      <select id="n-jenis" class="input-3d">
+                        <option ${state.notaJenis==='Nota Tanda Terima'?'selected':''}>Nota Tanda Terima</option>
+                        <option ${state.notaJenis==='Nota Pengambilan / Pelunasan'?'selected':''}>Nota Pengambilan / Pelunasan</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">Ukuran Kertas</label>
+                      <select id="n-fmt" class="input-3d">
+                        <option value="58mm" ${state.notaFormat==='58mm'?'selected':''}>Termal 58mm</option>
+                        <option value="80mm" ${state.notaFormat==='80mm'?'selected':''}>Termal 80mm</option>
+                        <option value="a5" ${state.notaFormat==='a5'?'selected':''}>A5 / PDF</option>
+                      </select>
+                    </div>
+                  </div>
+                  <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer pt-1">
+                    <input type="checkbox" id="n-pin" ${state.notaShowPin?'checked':''} class="rounded" /> Tampilkan PIN / Pola pada struk cetak
+                  </label>
+                </div>
+
+                <div class="card-3d p-5 space-y-3">
+                  <div class="flex justify-between items-center">
+                    <label class="text-xs font-extrabold text-slate-700 uppercase">💬 Pesan WhatsApp</label>
+                    <button type="button" id="n-reset-msg" class="text-[11px] font-extrabold text-indigo-600 hover:underline">Reset Template</button>
+                  </div>
+                  <textarea id="n-msg" rows="8" class="input-3d font-mono text-xs leading-relaxed">${esc(state.notaMsg)}</textarea>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="n-print" class="btn-3d btn-primary text-xs sm:text-sm">🖨️ Cetak / PDF</button>
+                    <button type="button" id="n-png" class="btn-3d btn-sky text-xs sm:text-sm">🖼️ Download PNG</button>
+                    <button type="button" id="n-copy" class="btn-3d btn-ghost text-xs sm:text-sm">📋 Salin Pesan</button>
+                    <button type="button" id="n-wa" class="btn-3d btn-wa text-xs sm:text-sm">📲 Kirim ke WA</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="xl:col-span-6 card-3d p-5">
+                <div class="flex justify-between items-center mb-3">
+                  <span class="text-xs font-extrabold text-slate-900 uppercase">👁️ Pratinjau Nota Langsung</span>
+                  <span class="badge-pill bg-indigo-100 text-indigo-700">${esc(state.notaFormat.toUpperCase())}</span>
+                </div>
+                <div class="bg-slate-100/80 rounded-2xl p-4 overflow-x-auto nice-scroll">
+                  ${receiptHTML(item, state.notaJenis, state.notaFormat, state.notaShowPin)}
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="card-3d p-4 space-y-3">
+              <input type="text" id="log-q" class="input-3d" placeholder="Cari No. Nota, No. WA tujuan, atau Pengirim..." value="${esc(state.logQ)}" />
+              <div class="overflow-x-auto nice-scroll">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-emerald-50 text-[11px] font-extrabold uppercase text-emerald-900 border-b border-emerald-100">
+                      <th class="p-3">Waktu Kirim</th><th class="p-3">No. Nota</th><th class="p-3">WA Tujuan</th><th class="p-3">Jenis Nota</th><th class="p-3">Pengirim</th><th class="p-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${logs.map(l => `
+                      <tr>
+                        <td class="p-3 whitespace-nowrap text-slate-500">${esc(l.waktu_kirim)}</td>
+                        <td class="p-3 font-mono font-extrabold text-indigo-700">${esc(l.no_nota)}</td>
+                        <td class="p-3 font-mono">${esc(l.no_wa_tujuan)}</td>
+                        <td class="p-3 font-bold">${esc(l.jenis_nota)}</td>
+                        <td class="p-3">${esc(l.pengirim)}</td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                          <button type="button" data-view-log="${esc(l.id_log)}" class="btn-3d btn-ghost py-1 px-2 text-[11px]">Lihat</button>
+                          <button type="button" data-resend-log="${esc(l.id_log)}" class="btn-3d btn-wa py-1 px-2 text-[11px] ml-1">Kirim Ulang WA</button>
+                        </td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `}
+        </div>`;
+    }
+
+    /* E. KATALOG */
+    function vKatalog() {
+      const isAdmin = state.user?.role === 'Admin';
+      const q = state.katalogQ.trim().toLowerCase();
+      const items = state.katalog.filter(k => (state.katalogCat==='Semua' || k.kategori===state.katalogCat) && (!q || String(k.nama_item).toLowerCase().includes(q)));
+      return `
+        <div class="space-y-4">
+          <div class="card-3d p-4 flex flex-col sm:flex-row gap-2.5 justify-between">
+            <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+              <input type="text" id="kat-q" class="input-3d flex-1" placeholder="Cari sparepart / jasa..." value="${esc(state.katalogQ)}" />
+              <div class="flex flex-wrap gap-1.5">
+                ${['Semua','LCD','Baterai','Charging','Jasa','Lainnya'].map(c => `<button type="button" data-kcat="${c}" class="px-3 py-1.5 rounded-full text-xs font-extrabold ${state.katalogCat===c?'bg-indigo-600 text-white':'bg-white text-slate-600 border border-slate-200'}">${c}</button>`).join('')}
+              </div>
+            </div>
+            ${isAdmin ? `<button type="button" id="kat-add" class="btn-3d btn-primary text-xs shrink-0">➕ Tambah Item</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${items.map(k => `
+              <div class="card-3d p-4 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex justify-between items-center mb-1"><span class="badge-pill bg-indigo-100 text-indigo-800">${esc(k.kategori)}</span><span class="text-xs font-bold text-slate-400">Stok: ${esc(k.stok)}</span></div>
+                  <div class="text-sm font-extrabold text-slate-900">${esc(k.nama_item)}</div>
+                </div>
+                <div class="flex justify-between items-center pt-2 border-t border-slate-100">
+                  <span class="text-base font-extrabold text-indigo-700">${rp(k.harga_default)}</span>
+                  ${isAdmin ? `<div class="flex gap-1"><button type="button" data-kedit="${esc(k.id_item)}" class="btn-3d btn-ghost py-1 px-2 text-xs">✏️</button><button type="button" data-kdel="${esc(k.id_item)}" class="btn-3d btn-danger py-1 px-2 text-xs">🗑️</button></div>` : ''}
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    /* F. LAPORAN */
+    function getLapRows() {
+      const t = todayISO();
+      let s = state.lapStart, e = state.lapEnd;
+      if (state.lapPreset === 'hari') { s = t; e = t; }
+      else if (state.lapPreset === '7hari') { const d = new Date(); d.setDate(d.getDate()-6); s = d.toISOString().slice(0,10); e = t; }
+      else if (state.lapPreset === 'bulan') { s = t.slice(0,7)+'-01'; e = t; }
+      else if (state.lapPreset === 'semua') { s = ''; e = ''; }
+      return state.servis.filter(x => (!s || x.tgl_masuk >= s) && (!e || x.tgl_masuk <= e));
+    }
+
+    function vLaporan() {
+      const rows = getLapRows();
+      const totBiaya = rows.reduce((a,b)=>a+(Number(b.total_biaya)||0),0);
+      const totDP = rows.reduce((a,b)=>a+(Number(b.dp_bayar)||0),0);
+      const totSisa = rows.reduce((a,b)=>a+(Number(b.sisa_bayar)||0),0);
+      const selesai = rows.filter(x => x.status_servis==='Diambil' || x.status_servis==='Siap Diambil').length;
+      return `
+        <div class="space-y-4">
+          <div class="card-3d p-4 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${[['hari','Hari Ini'],['7hari','7 Hari'],['bulan','Bulan Ini'],['semua','Semua']].map(([id,lbl]) => `<button type="button" data-lp="${id}" class="px-3 py-1.5 rounded-full text-xs font-extrabold ${state.lapPreset===id?'bg-indigo-600 text-white':'bg-white text-slate-600 border border-slate-200'}">${lbl}</button>`).join('')}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="date" id="lp-s" class="input-3d py-1.5 text-xs w-auto" value="${esc(state.lapStart)}" />
+              <span class="text-xs font-bold text-slate-400">s/d</span>
+              <input type="date" id="lp-e" class="input-3d py-1.5 text-xs w-auto" value="${esc(state.lapEnd)}" />
+              <button type="button" id="lp-csv" class="btn-3d btn-wa py-1.5 px-3 text-xs">📥 Ekspor CSV</button>
+              <button type="button" id="lp-print" class="btn-3d btn-primary py-1.5 px-3 text-xs">🖨️ Cetak Laporan</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="card-3d p-4"><div class="text-xs font-bold text-slate-500">Total Unit</div><div class="text-2xl font-extrabold text-slate-900 mt-1">${rows.length}</div></div>
+            <div class="card-3d p-4"><div class="text-xs font-bold text-slate-500">Selesai / Diambil</div><div class="text-2xl font-extrabold text-emerald-600 mt-1">${selesai}</div></div>
+            <div class="card-3d p-4"><div class="text-xs font-bold text-slate-500">Total Biaya</div><div class="text-lg font-extrabold text-indigo-700 mt-1">${rp(totBiaya)}</div></div>
+            <div class="card-3d p-4"><div class="text-xs font-bold text-slate-500">Total DP / Masuk</div><div class="text-lg font-extrabold text-sky-600 mt-1">${rp(totDP)}</div></div>
+            <div class="card-3d p-4"><div class="text-xs font-bold text-slate-500">Sisa Piutang</div><div class="text-lg font-extrabold text-rose-600 mt-1">${rp(totSisa)}</div></div>
+          </div>
+          <div class="card-3d overflow-hidden">
+            <div class="overflow-x-auto nice-scroll">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead><tr class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600 border-b"><th class="p-3">No. Nota</th><th class="p-3">Tgl</th><th class="p-3">Pelanggan</th><th class="p-3">Unit</th><th class="p-3">Status</th><th class="p-3 text-right">Total</th><th class="p-3 text-right">DP</th><th class="p-3 text-right">Sisa</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.map(s => `<tr><td class="p-3 font-mono font-bold text-indigo-700">${esc(s.no_nota)}</td><td class="p-3">${esc(s.tgl_masuk)}</td><td class="p-3 font-semibold">${esc(s.nama_pelanggan)}</td><td class="p-3">${esc(s.merk_tipe)}</td><td class="p-3">${statusBadge(s.status_servis)}</td><td class="p-3 text-right font-bold">${rp(s.total_biaya)}</td><td class="p-3 text-right">${rp(s.dp_bayar)}</td><td class="p-3 text-right font-bold text-rose-600">${rp(s.sisa_bayar)}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* G. PENGATURAN & AKUN */
+    function vPengaturan() {
+      const isAdmin = state.user?.role === 'Admin';
+      const p = state.pengaturan;
+      if (!isAdmin) {
+        return `
+          <div class="card-3d p-5 max-w-2xl space-y-2 text-sm">
+            <h3 class="text-base font-extrabold text-slate-900">🏪 Identitas Toko (Read-Only)</h3>
+            <div><b>Nama Toko:</b> ${esc(p.nama_toko)}</div>
+            <div><b>Alamat:</b> ${esc(p.alamat_toko)}</div>
+            <div><b>No. WA:</b> ${esc(p.no_wa_toko)}</div>
+            <div><b>Syarat Garansi:</b> ${esc(p.syarat_garansi)}</div>
+          </div>`;
+      }
+      return `
+        <div class="space-y-4 max-w-5xl">
+          <div class="card-3d p-5 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <h3 class="text-base font-extrabold text-slate-900">🏪 Identitas Toko &amp; Template Nota/WA</h3>
+              <button type="button" id="pg-reset-db" class="btn-3d btn-amber text-xs">🔄 Reset Data Dummy Preview</button>
+            </div>
+            <form id="pg-form" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Nama Toko</label><input id="pg-nama" class="input-3d" value="${esc(p.nama_toko)}" /></div>
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">No. WA Toko</label><input id="pg-wa" class="input-3d" value="${esc(p.no_wa_toko)}" /></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-extrabold text-slate-600 mb-1">Alamat Toko</label><input id="pg-alamat" class="input-3d" value="${esc(p.alamat_toko)}" /></div>
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Header Nota</label><input id="pg-head" class="input-3d" value="${esc(p.header_nota)}" /></div>
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Footer Nota</label><input id="pg-foot" class="input-3d" value="${esc(p.footer_nota)}" /></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-extrabold text-slate-600 mb-1">Syarat Garansi</label><input id="pg-garansi" class="input-3d" value="${esc(p.syarat_garansi)}" /></div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${['{nama}','{no_nota}','{merk}','{status}','{total}','{dp}','{sisa}','{garansi}','{toko}'].map(v => `<button type="button" data-var="${v}" class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-mono text-[11px] font-bold hover:bg-indigo-100">${v}</button>`).join('')}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Template WA Terima</label><textarea id="pg-t1" rows="6" class="input-3d font-mono text-[11px]">${esc(p.template_wa_terima)}</textarea></div>
+                <div><label class="block text-xs font-extrabold text-slate-600 mb-1">Template WA Selesai / Pengambilan</label><textarea id="pg-t2" rows="6" class="input-3d font-mono text-[11px]">${esc(p.template_wa_selesai)}</textarea></div>
+              </div>
+              <button type="submit" class="btn-3d btn-primary text-sm">💾 Simpan Pengaturan</button>
+            </form>
+          </div>
+
+          <div class="card-3d p-5 space-y-3">
+            <div class="flex justify-between items-center"><h3 class="text-base font-extrabold text-slate-900">👥 Manajemen Akun Pengguna</h3><button type="button" id="u-add" class="btn-3d btn-sky text-xs">➕ Tambah User</button></div>
+            <div class="overflow-x-auto nice-scroll">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead><tr class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600 border-b"><th class="p-3">Username</th><th class="p-3">Nama</th><th class="p-3">Role</th><th class="p-3">Status</th><th class="p-3 text-right">Aksi</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.users.map(u => `<tr><td class="p-3 font-mono font-bold text-indigo-700">${esc(u.username)}</td><td class="p-3 font-semibold">${esc(u.nama_lengkap)}</td><td class="p-3"><span class="badge-pill bg-indigo-100 text-indigo-800">${esc(u.role)}</span></td><td class="p-3">${esc(u.status_aktif)}</td><td class="p-3 text-right">${u.id_user!==state.user?.id_user?`<button type="button" data-udel="${esc(u.id_user)}" class="btn-3d btn-danger py-1 px-2 text-[11px]">Hapus</button>`:'<span class="text-slate-400">Aktif</span>'}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* Modals */
+    function openEditServisModal(no) {
+      const s = state.servis.find(x => x.no_nota === no);
+      if (!s) return;
+      openModal(`Edit Servis ${s.no_nota}`, `
+        <form id="ed-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="font-bold text-slate-600">Status</label><select id="ed-st" class="input-3d mt-1">${STATUS_LIST.map(st=>`<option ${s.status_servis===st?'selected':''}>${st}</option>`).join('')}</select></div>
+            <div><label class="font-bold text-slate-600">Garansi</label><input id="ed-gar" class="input-3d mt-1" value="${esc(s.garansi)}" /></div>
+          </div>
+          <div><label class="font-bold text-slate-600">Tindakan Perbaikan</label><textarea id="ed-tind" rows="2" class="input-3d mt-1">${esc(s.tindakan_perbaikan)}</textarea></div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="font-bold text-slate-600">Sparepart</label><input type="number" id="ed-sp" class="input-3d mt-1" value="${Number(s.biaya_sparepart||0)}" /></div>
+            <div><label class="font-bold text-slate-600">Jasa</label><input type="number" id="ed-js" class="input-3d mt-1" value="${Number(s.biaya_jasa||0)}" /></div>
+            <div><label class="font-bold text-slate-600">DP/Bayar</label><input type="number" id="ed-dp" class="input-3d mt-1" value="${Number(s.dp_bayar||0)}" /></div>
+          </div>
+          <div><label class="font-bold text-slate-600">Catatan</label><input id="ed-cat" class="input-3d mt-1" value="${esc(s.catatan)}" /></div>
+          <button type="submit" class="btn-3d btn-primary w-full py-2.5 text-sm">Simpan Perubahan</button>
+        </form>`);
+      document.getElementById('ed-form').onsubmit = (e) => {
+        e.preventDefault();
+        const sp = Number(document.getElementById('ed-sp').value)||0;
+        const js = Number(document.getElementById('ed-js').value)||0;
+        const dp = Number(document.getElementById('ed-dp').value)||0;
+        s.status_servis = document.getElementById('ed-st').value;
+        s.garansi = document.getElementById('ed-gar').value.trim();
+        s.tindakan_perbaikan = document.getElementById('ed-tind').value.trim();
+        s.biaya_sparepart = sp; s.biaya_jasa = js; s.total_biaya = sp + js;
+        s.dp_bayar = dp; s.sisa_bayar = Math.max(0, sp + js - dp);
+        s.catatan = document.getElementById('ed-cat').value.trim();
+        saveDB(); closeModal(); toast('Data servis diperbarui!'); render();
+      };
+    }
+
+    function openPublicLookupModal() {
+      openModal('🔍 Cek Status Servis Publik', `
+        <form id="mp-form" class="flex gap-2 mb-3">
+          <input id="mp-q" class="input-3d" placeholder="No. Nota / No. WA..." required />
+          <button class="btn-3d btn-sky text-xs px-4 shrink-0">Cek</button>
+        </form>
+        <div id="mp-out" class="space-y-2.5 text-xs text-slate-500 text-center">Masukkan nomor nota atau nomor WhatsApp pelanggan.</div>`);
+      document.getElementById('mp-form').onsubmit = (e) => {
+        e.preventDefault();
+        const kw = document.getElementById('mp-q').value.trim().toLowerCase();
+        state.pubResults = state.servis.filter(s => [s.no_nota, s.no_wa, s.nama_pelanggan].some(f => String(f).toLowerCase().includes(kw)));
+        document.getElementById('mp-out').innerHTML = renderPubResults();
+      };
+    }
+
+    /* Render & Bind Events */
+    function render() {
+      const m = document.getElementById('app-mount');
+      if (!state.token || !state.user) {
+        m.innerHTML = renderLogin();
+        bindLogin();
+      } else {
+        m.innerHTML = renderShell();
+        bindShell();
+      }
+    }
+
+    function bindLogin() {
+      document.getElementById('ltab-login')?.addEventListener('click', () => { state.loginTab='login'; render(); });
+      document.getElementById('ltab-cek')?.addEventListener('click', () => { state.loginTab='cek'; render(); });
+      document.getElementById('qf-admin')?.addEventListener('click', () => {
+        document.getElementById('l-user').value = 'admin';
+        document.getElementById('l-pass').value = 'edudigital';
+      });
+      document.getElementById('qf-teknisi')?.addEventListener('click', () => {
+        document.getElementById('l-user').value = 'teknisi';
+        document.getElementById('l-pass').value = 'edudigital';
+      });
+      document.getElementById('login-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('l-user').value.trim().toLowerCase();
+        const p = document.getElementById('l-pass').value;
+        const found = state.users.find(x => x.username.toLowerCase() === u && x.password === p && x.status_aktif === 'Aktif');
+        if (!found) { toast('Username atau password salah!', 'error'); return; }
+        state.token = 'tok_' + Date.now();
+        state.user = { id_user: found.id_user, username: found.username, nama_lengkap: found.nama_lengkap, role: found.role };
+        localStorage.setItem(AUTH_KEY, JSON.stringify({ token: state.token, user: state.user }));
+        state.activeMenu = 'dashboard';
+        toast(`Selamat datang, ${found.nama_lengkap}!`);
+        render();
+      });
+      document.getElementById('pub-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const kw = document.getElementById('pub-q').value.trim().toLowerCase();
+        state.pubQuery = kw;
+        state.pubResults = state.servis.filter(s => [s.no_nota, s.no_wa, s.nama_pelanggan].some(f => String(f).toLowerCase().includes(kw)));
+        document.getElementById('pub-out').innerHTML = renderPubResults();
+      });
+    }
+
+    function bindShell() {
+      document.getElementById('sb-toggle-btn')?.addEventListener('click', () => {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        localStorage.setItem(SB_KEY, state.sidebarCollapsed ? '1' : '0');
+        render();
+      });
+      document.getElementById('mobile-menu-btn')?.addEventListener('click', () => { state.mobileDrawerOpen = true; render(); });
+      document.getElementById('sb-close-mobile')?.addEventListener('click', () => { state.mobileDrawerOpen = false; render(); });
+      document.getElementById('drawer-backdrop')?.addEventListener('click', () => { state.mobileDrawerOpen = false; render(); });
+      document.getElementById('mobile-quick-search')?.addEventListener('click', () => { state.activeMenu = 'antrean'; render(); setTimeout(()=>document.getElementById('antrean-q')?.focus(), 50); });
+      document.getElementById('sb-pub-btn')?.addEventListener('click', openPublicLookupModal);
+      document.getElementById('dash-pub-btn')?.addEventListener('click', openPublicLookupModal);
+
+      document.getElementById('sb-logout-btn')?.addEventListener('click', () => {
+        state.token = ''; state.user = null; state.mobileDrawerOpen = false;
+        localStorage.removeItem(AUTH_KEY); render();
+      });
+
+      document.querySelectorAll('[data-nav],[data-quick-nav]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.activeMenu = el.dataset.nav || el.dataset.quickNav;
+          state.mobileDrawerOpen = false;
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-open-nota]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.selectedNota = el.dataset.openNota;
+          state.notaTab = 'buat';
+          state.notaMsgDirty = false;
+          const it = state.servis.find(s => s.no_nota === state.selectedNota);
+          state.notaJenis = (it?.status_servis === 'Siap Diambil' || it?.status_servis === 'Diambil') ? 'Nota Pengambilan / Pelunasan' : 'Nota Tanda Terima';
+          state.activeMenu = 'nota';
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-edit-servis]').forEach(el => {
+        el.addEventListener('click', () => openEditServisModal(el.dataset.editServis));
+      });
+
+      if (state.activeMenu === 'input') {
+        const sp = document.getElementById('in-sp'), js = document.getElementById('in-js'), dp = document.getElementById('in-dp');
+        const calc = () => {
+          const t = (Number(sp.value)||0) + (Number(js.value)||0);
+          document.getElementById('in-calc-tot').textContent = rp(t);
+          document.getElementById('in-calc-sisa').textContent = rp(Math.max(0, t - (Number(dp.value)||0)));
+        };
+        [sp,js,dp].forEach(x => x?.addEventListener('input', calc));
+        document.getElementById('in-katalog-pick')?.addEventListener('change', (e) => {
+          const k = state.katalog.find(x => x.id_item === e.target.value);
+          if (!k) return;
+          if (k.kategori === 'Jasa') js.value = (Number(js.value)||0) + Number(k.harga_default);
+          else sp.value = (Number(sp.value)||0) + Number(k.harga_default);
+          calc(); toast(`Ditambahkan: ${k.nama_item}`);
+        });
+        document.getElementById('input-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const mode = e.submitter?.dataset?.mode || 'saja';
+          const spv = Number(sp.value)||0, jsv = Number(js.value)||0, dpv = Number(dp.value)||0;
+          const item = {
+            no_nota: document.getElementById('in-no').value,
+            tgl_masuk: document.getElementById('in-tgl').value,
+            estimasi_selesai: document.getElementById('in-est').value,
+            nama_pelanggan: document.getElementById('in-nama').value.trim(),
+            no_wa: document.getElementById('in-wa').value.trim(),
+            merk_tipe: document.getElementById('in-merk').value.trim(),
+            imei_sn: document.getElementById('in-imei').value.trim(),
+            pin_pola: document.getElementById('in-pin').value.trim(),
+            teknisi: document.getElementById('in-tek').value.trim(),
+            keluhan: document.getElementById('in-keluhan').value.trim(),
+            kelengkapan: document.getElementById('in-lengkap').value.trim(),
+            tindakan_perbaikan: '', status_servis: 'Antre',
+            biaya_sparepart: spv, biaya_jasa: jsv, total_biaya: spv+jsv,
+            dp_bayar: dpv, sisa_bayar: Math.max(0, spv+jsv-dpv),
+            garansi: document.getElementById('in-garansi').value.trim(),
+            catatan: document.getElementById('in-cat').value.trim(),
+            status_nota_wa: 'Belum', waktu_kirim_wa: ''
+          };
+          state.servis.unshift(item); saveDB();
+          await callGAS('saveServis', item);
+          toast(`Servis ${item.no_nota} berhasil disimpan!`);
+          if (mode === 'nota') {
+            state.selectedNota = item.no_nota;
+            state.notaJenis = 'Nota Tanda Terima';
+            state.notaMsgDirty = false;
+            state.notaTab = 'buat';
+            state.activeMenu = 'nota';
+          } else {
+            state.activeMenu = 'antrean';
+          }
+          render();
+        });
+      }
+
+      if (state.activeMenu === 'antrean') {
+        document.getElementById('antrean-q')?.addEventListener('input', (e) => {
+          state.antreanQ = e.target.value; const p = e.target.selectionStart; render();
+          const inp = document.getElementById('antrean-q'); if (inp) { inp.focus(); inp.setSelectionRange(p,p); }
+        });
+        document.querySelectorAll('[data-af]').forEach(b => b.addEventListener('click', () => { state.antreanFilter = b.dataset.af; render(); }));
+        document.querySelectorAll('[data-qstat]').forEach(sel => sel.addEventListener('change', () => {
+          const it = state.servis.find(x => x.no_nota === sel.dataset.qstat);
+          if (it) { it.status_servis = sel.value; saveDB(); toast(`Status ${it.no_nota} → ${sel.value}`); render(); }
+        }));
+        document.querySelectorAll('[data-del-servis]').forEach(b => b.addEventListener('click', () => {
+          const no = b.dataset.delServis;
+          openModal('Hapus Data Servis', `<p class="text-sm text-slate-600 mb-4">Hapus nota <b class="font-mono text-rose-600">${esc(no)}</b>?</p><div class="flex justify-end gap-2"><button id="c-no" class="btn-3d btn-ghost text-xs">Batal</button><button id="c-yes" class="btn-3d btn-danger text-xs">Hapus</button></div>`, 'max-w-sm');
+          document.getElementById('c-no').onclick = closeModal;
+          document.getElementById('c-yes').onclick = () => { state.servis = state.servis.filter(x => x.no_nota !== no); saveDB(); closeModal(); toast(`Nota ${no} dihapus`); render(); };
+        }));
+      }
+
+      if (state.activeMenu === 'nota') {
+        document.querySelectorAll('[data-ntab]').forEach(b => b.addEventListener('click', () => { state.notaTab = b.dataset.ntab; render(); }));
+        const item = state.servis.find(s => s.no_nota === state.selectedNota) || state.servis[0] || null;
+        document.getElementById('n-sel')?.addEventListener('change', (e) => { state.selectedNota = e.target.value; state.notaMsgDirty = false; render(); });
+        document.getElementById('n-jenis')?.addEventListener('change', (e) => { state.notaJenis = e.target.value; state.notaMsgDirty = false; render(); });
+        document.getElementById('n-fmt')?.addEventListener('change', (e) => { state.notaFormat = e.target.value; render(); });
+        document.getElementById('n-pin')?.addEventListener('change', (e) => { state.notaShowPin = e.target.checked; render(); });
+        document.getElementById('n-msg')?.addEventListener('input', (e) => { state.notaMsg = e.target.value; state.notaMsgDirty = true; });
+        document.getElementById('n-reset-msg')?.addEventListener('click', () => { state.notaMsgDirty = false; render(); });
+        document.getElementById('n-print')?.addEventListener('click', () => {
+          document.getElementById('print-area').innerHTML = receiptHTML(item, state.notaJenis, state.notaFormat, state.notaShowPin);
+          setTimeout(() => window.print(), 80);
+        });
+        document.getElementById('n-png')?.addEventListener('click', () => downloadReceiptPNG(item, state.notaJenis, state.notaShowPin));
+        document.getElementById('n-copy')?.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(state.notaMsg); toast('Pesan WA disalin!'); } catch (e) { toast('Gagal menyalin otomatis', 'warning'); }
+        });
+        document.getElementById('n-wa')?.addEventListener('click', () => {
+          if (!item) return;
+          const wa = normWA(item.no_wa);
+          window.open(`https://wa.me/${wa}?text=${encodeURIComponent(state.notaMsg)}`, '_blank', 'noopener,noreferrer');
+          const stamp = nowStamp();
+          item.status_nota_wa = 'Terkirim'; item.waktu_kirim_wa = stamp;
+          state.logWa.unshift({ id_log: 'WA-' + String(Date.now()).slice(-4), no_nota: item.no_nota, no_wa_tujuan: wa, jenis_nota: state.notaJenis, isi_pesan: state.notaMsg, waktu_kirim: stamp, pengirim: state.user?.nama_lengkap || 'AV-PHONE', status_kirim: 'Terkirim' });
+          saveDB(); toast('WhatsApp dibuka & riwayat tercatat!'); render();
+        });
+        document.getElementById('log-q')?.addEventListener('input', (e) => {
+          state.logQ = e.target.value; const p = e.target.selectionStart; render();
+          const inp = document.getElementById('log-q'); if (inp) { inp.focus(); inp.setSelectionRange(p,p); }
+        });
+        document.querySelectorAll('[data-view-log]').forEach(b => b.addEventListener('click', () => {
+          const l = state.logWa.find(x => x.id_log === b.dataset.viewLog);
+          if (l) openModal(`Pesan WA (${l.no_nota})`, `<pre class="bg-slate-50 border rounded-xl p-3 text-xs font-mono whitespace-pre-wrap">${esc(l.isi_pesan)}</pre>`);
+        }));
+        document.querySelectorAll('[data-resend-log]').forEach(b => b.addEventListener('click', () => {
+          const l = state.logWa.find(x => x.id_log === b.dataset.resendLog);
+          if (l) window.open(`https://wa.me/${normWA(l.no_wa_tujuan)}?text=${encodeURIComponent(l.isi_pesan)}`, '_blank', 'noopener,noreferrer');
+        }));
+      }
+
+      if (state.activeMenu === 'katalog') {
+        document.getElementById('kat-q')?.addEventListener('input', (e) => { state.katalogQ = e.target.value; render(); });
+        document.querySelectorAll('[data-kcat]').forEach(b => b.addEventListener('click', () => { state.katalogCat = b.dataset.kcat; render(); }));
+        const katModal = (k = null) => {
+          openModal(k ? 'Edit Katalog' : 'Tambah Item Katalog', `
+            <form id="kf" class="space-y-3 text-xs">
+              <input id="kf-nama" class="input-3d" placeholder="Nama item" value="${esc(k?.nama_item||'')}" required />
+              <select id="kf-kat" class="input-3d">${['LCD','Baterai','Charging','Jasa','Lainnya'].map(c=>`<option ${(k?.kategori||'LCD')===c?'selected':''}>${c}</option>`).join('')}</select>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="number" id="kf-hrg" class="input-3d" placeholder="Harga" value="${Number(k?.harga_default||0)}" required />
+                <input type="number" id="kf-stk" class="input-3d" placeholder="Stok" value="${Number(k?.stok||1)}" required />
+              </div>
+              <button class="btn-3d btn-primary w-full py-2.5 text-sm">Simpan</button>
+            </form>`, 'max-w-sm');
+          document.getElementById('kf').onsubmit = (e) => {
+            e.preventDefault();
+            const obj = { id_item: k?.id_item || 'K-'+String(Date.now()).slice(-4), nama_item: document.getElementById('kf-nama').value.trim(), kategori: document.getElementById('kf-kat').value, harga_default: Number(document.getElementById('kf-hrg').value)||0, stok: Number(document.getElementById('kf-stk').value)||0 };
+            if (k) Object.assign(k, obj); else state.katalog.unshift(obj);
+            saveDB(); closeModal(); toast('Katalog disimpan!'); render();
+          };
+        };
+        document.getElementById('kat-add')?.addEventListener('click', () => katModal(null));
+        document.querySelectorAll('[data-kedit]').forEach(b => b.addEventListener('click', () => katModal(state.katalog.find(x => x.id_item === b.dataset.kedit))));
+        document.querySelectorAll('[data-kdel]').forEach(b => b.addEventListener('click', () => { state.katalog = state.katalog.filter(x => x.id_item !== b.dataset.kdel); saveDB(); toast('Item dihapus'); render(); }));
+      }
+
+      if (state.activeMenu === 'laporan') {
+        document.querySelectorAll('[data-lp]').forEach(b => b.addEventListener('click', () => { state.lapPreset = b.dataset.lp; render(); }));
+        document.getElementById('lp-s')?.addEventListener('change', (e) => { state.lapStart = e.target.value; state.lapPreset = 'manual'; render(); });
+        document.getElementById('lp-e')?.addEventListener('change', (e) => { state.lapEnd = e.target.value; state.lapPreset = 'manual'; render(); });
+        document.getElementById('lp-csv')?.addEventListener('click', () => {
+          const rows = getLapRows();
+          const lines = [['No Nota','Tanggal','Pelanggan','WA','Unit','Status','Total','DP','Sisa'].map(csvSafe).join(',')];
+          rows.forEach(s => lines.push([s.no_nota,s.tgl_masuk,s.nama_pelanggan,s.no_wa,s.merk_tipe,s.status_servis,s.total_biaya,s.dp_bayar,s.sisa_bayar].map(csvSafe).join(',')));
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')], { type:'text/csv;charset=utf-8;' }));
+          a.download = `Laporan-AV-PHONE-${todayISO()}.csv`; a.click(); toast('CSV berhasil diekspor!');
+        });
+        document.getElementById('lp-print')?.addEventListener('click', () => {
+          const rows = getLapRows();
+          document.getElementById('print-area').innerHTML = `<div style="padding:20px;font-family:sans-serif;"><h2>${esc(state.pengaturan.nama_toko)} — Laporan Servis</h2><p style="font-size:12px;">Total: ${rows.length} data • ${nowStamp()}</p><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="border-bottom:2px solid #000;text-align:left;"><th style="padding:6px;">No. Nota</th><th>Tgl</th><th>Pelanggan</th><th>Unit</th><th>Status</th><th style="text-align:right;">Total</th><th style="text-align:right;">Sisa</th></tr></thead><tbody>${rows.map(s=>`<tr style="border-bottom:1px solid #ccc;"><td style="padding:6px;">${esc(s.no_nota)}</td><td>${esc(s.tgl_masuk)}</td><td>${esc(s.nama_pelanggan)}</td><td>${esc(s.merk_tipe)}</td><td>${esc(s.status_servis)}</td><td style="text-align:right;">${rp(s.total_biaya)}</td><td style="text-align:right;">${rp(s.sisa_bayar)}</td></tr>`).join('')}</tbody></table></div>`;
+          setTimeout(()=>window.print(), 80);
+        });
+      }
+
+      if (state.activeMenu === 'pengaturan') {
+        document.getElementById('pg-reset-db')?.addEventListener('click', () => {
+          const fresh = createDummyDB();
+          state.users = fresh.users; state.katalog = fresh.katalog; state.servis = fresh.servis; state.logWa = fresh.logWa; state.pengaturan = fresh.pengaturan;
+          saveDB(); toast('Data dummy preview direset!'); render();
+        });
+        document.querySelectorAll('[data-var]').forEach(b => b.addEventListener('click', () => {
+          const t = document.getElementById('pg-t1');
+          if (t) { t.value += ' ' + b.dataset.var; toast(`Disisipkan: ${b.dataset.var}`, 'info'); }
+        }));
+        document.getElementById('pg-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.pengaturan = {
+            nama_toko: document.getElementById('pg-nama').value.trim(),
+            no_wa_toko: document.getElementById('pg-wa').value.trim(),
+            alamat_toko: document.getElementById('pg-alamat').value.trim(),
+            header_nota: document.getElementById('pg-head').value.trim(),
+            footer_nota: document.getElementById('pg-foot').value.trim(),
+            syarat_garansi: document.getElementById('pg-garansi').value.trim(),
+            template_wa_terima: document.getElementById('pg-t1').value,
+            template_wa_selesai: document.getElementById('pg-t2').value
+          };
+          saveDB(); toast('Pengaturan toko disimpan!'); render();
+        });
+        document.getElementById('u-add')?.addEventListener('click', () => {
+          openModal('Tambah Pengguna', `
+            <form id="uf" class="space-y-3 text-xs">
+              <input id="uf-u" class="input-3d" placeholder="Username" required />
+              <input id="uf-n" class="input-3d" placeholder="Nama Lengkap" required />
+              <input type="password" id="uf-p" class="input-3d" placeholder="Password" required />
+              <select id="uf-r" class="input-3d"><option>Admin</option><option selected>Teknisi</option></select>
+              <button class="btn-3d btn-primary w-full py-2.5 text-sm">Simpan User</button>
+            </form>`, 'max-w-sm');
+          document.getElementById('uf').onsubmit = (e) => {
+            e.preventDefault();
+            state.users.push({ id_user:'U-'+Date.now(), username:document.getElementById('uf-u').value.trim(), nama_lengkap:document.getElementById('uf-n').value.trim(), password:document.getElementById('uf-p').value, role:document.getElementById('uf-r').value, status_aktif:'Aktif' });
+            saveDB(); closeModal(); toast('User ditambahkan!'); render();
+          };
+        });
+        document.querySelectorAll('[data-udel]').forEach(b => b.addEventListener('click', () => {
+          state.users = state.users.filter(u => u.id_user !== b.dataset.udel); saveDB(); toast('User dihapus'); render();
+        }));
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
